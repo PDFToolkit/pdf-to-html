@@ -4,6 +4,11 @@
 
 ## Non publié
 
+## 0.8.4 - 2026-11-09
+
+- Mettre à jour la dépendance de développement verrouillée `symfony/filesystem` vers 7.4.23 pour corriger [GHSA-6prc-h956-hxjq](https://github.com/symfony/symfony/security/advisories/GHSA-6prc-h956-hxjq) dans l’outillage de style du code.
+- Conserver le code de production, les API publiques, les exigences PHP et les versions et références de tous les autres packages verrouillés.
+
 ## 0.8.3 — 2026-11-02
 
 - Utiliser le nom Composer canonique `pdftoolkit/pdf:^0.12.2` et les dépendances stables migrées. Conserver les namespaces PHP, API et comportements existants.

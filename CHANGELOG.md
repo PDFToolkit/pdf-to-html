@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.8.4 - 2026-11-09
+
+- Update the locked development dependency `symfony/filesystem` to 7.4.23, addressing [GHSA-6prc-h956-hxjq](https://github.com/symfony/symfony/security/advisories/GHSA-6prc-h956-hxjq) in the code-style toolchain.
+- Preserve production code, public APIs, PHP requirements and every other locked package version and source reference.
+
 ## 0.8.3 — 2026-11-02
 
 - Use the canonical Composer package `pdftoolkit/pdf:^0.12.2` and migrated stable dependencies. Keep existing PHP namespaces, APIs and behavior.

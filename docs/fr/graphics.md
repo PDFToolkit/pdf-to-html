@@ -57,7 +57,10 @@ l'appel du XObject racine.
 
 Pour les programmes de page, le viewport par défaut est la CropBox physique de
 la source ; les programmes Form autonomes utilisent les limites transformées du
-Form. Une `BBox` de structure peut définir celui de la figure, ou l'application peut fournir
+Form. Une image qui ne peut pas être convertie nativement, par exemple à cause
+d'un `SMask`, porte ses limites peintes, découpées par son conteneur, dans
+`GraphicContent::$bounds` : le moteur reçoit l'image plutôt que la page entière.
+Une `BBox` de structure peut définir celui de la figure, ou l'application peut fournir
 un `GraphicViewport` explicite dans `ContentGroup`. Ces limites en coordonnées
 source sont transformées une seule fois par la matrice de page, y compris pour
 un Form autonome : les viewports explicites utilisent les coordonnées de page,

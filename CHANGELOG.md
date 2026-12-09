@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Render images that cannot be converted natively, e.g. because of an `SMask`, within their painted bounds clipped to their container rather than the whole page. `GraphicContent` carries these physical bounds as `$bounds`, and `GraphicPdfExporter` uses them as the default viewport.
+
 ## 0.8.4 - 2026-11-09
 
 - Update the locked development dependency `symfony/filesystem` to 7.4.23, addressing [GHSA-6prc-h956-hxjq](https://github.com/symfony/symfony/security/advisories/GHSA-6prc-h956-hxjq) in the code-style toolchain.

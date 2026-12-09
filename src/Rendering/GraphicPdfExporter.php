@@ -124,6 +124,10 @@ final readonly class GraphicPdfExporter
         $contentBytes = $prefix.$contentBytes."Q\n";
         // Reader boxes are already in the physical coordinate system after initialMatrix.
         $box = $root->boundingBox;
+        if ($content instanceof GraphicContent && $content->bounds !== null) {
+            // An image that could not be converted natively is rendered within its painted bounds.
+            $box = $content->bounds;
+        }
         if ($content instanceof ContentGroup && $content->viewport !== null) {
             if ($rootForm !== null && $root->pageContext === null) {
                 throw new DerivationException('A standalone Form requires its page context for a default page-space viewport.');

@@ -4,6 +4,8 @@
 
 ## Non publié
 
+- Résoudre les liens vers un élément de structure qui est l'unique enfant de son parent, c'est-à-dire dont le `K` du parent est une seule référence indirecte plutôt qu'un tableau. Le lecteur donnait à un tel élément, à l'unique enfant de la racine de l'arbre de structure et à l'unique entrée d'un `Ref` une clé du dictionnaire résolu plutôt que de sa référence, si bien qu'un lien dont le `SD` cible l'élément n'avait pas de `href`.
+
 ## 0.8.4 - 2026-11-09
 
 - Mettre à jour la dépendance de développement verrouillée `symfony/filesystem` vers 7.4.23 pour corriger [GHSA-6prc-h956-hxjq](https://github.com/symfony/symfony/security/advisories/GHSA-6prc-h956-hxjq) dans l’outillage de style du code.

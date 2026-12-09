@@ -136,7 +136,7 @@ final class SourceReadSession
             $this->nameDestinations[bin2hex($entry->key->value)] = $entry->value;
         }
         $structure = [];
-        foreach ($this->values->items($root->get('K')) as $kid) {
+        foreach ($this->values->references($root->get('K')) as $kid) {
             $dictionary = $this->values->dictionary($kid);
             if ($dictionary === null) {
                 throw new ReadingException('Structure-tree roots require structure-element children.');
@@ -241,7 +241,7 @@ final class SourceReadSession
         [$replaced, $replaceDirect] = $this->disposition($dictionary, $replaced);
         [$namespace, $namespaceIdentity] = $this->namespace($dictionary->get('NS'), $depth + 1);
         $children = [];
-        foreach ($this->values->items($dictionary->get('K')) as $kid) {
+        foreach ($this->values->references($dictionary->get('K')) as $kid) {
             $resolved = $this->values->document->resolve($kid);
             if ($resolved instanceof NullType) {
                 continue;

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Resolve links to a structure element that is the only kid of its parent, i.e. whose parent's `K` is a single indirect reference rather than an array. The reader gave such an element, the only kid of the structure tree root, and the only entry of a `Ref` a key of the resolved dictionary rather than of its reference, so a link whose `SD` targets the element got no `href`.
+
 ## 0.8.4 - 2026-11-09
 
 - Update the locked development dependency `symfony/filesystem` to 7.4.23, addressing [GHSA-6prc-h956-hxjq](https://github.com/symfony/symfony/security/advisories/GHSA-6prc-h956-hxjq) in the code-style toolchain.

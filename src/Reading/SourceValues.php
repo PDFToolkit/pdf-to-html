@@ -68,6 +68,17 @@ final readonly class SourceValues
         $value = $value === null ? null : $this->document->resolve($value);
         return $value instanceof ArrayType ? $value->items : ($value === null || $value instanceof NullType ? [] : [$value]);
     }
+
+    /**
+     * Like items(), but a single value stays unresolved, like the items of an array, so that an indirect
+     * structure element or reference keeps the key of its reference.
+     * @return list<BasicType>
+     */
+    public function references(?BasicType $value): array
+    {
+        $resolved = $value === null ? null : $this->document->resolve($value);
+        return $resolved instanceof ArrayType ? $resolved->items : ($resolved === null || $resolved instanceof NullType ? [] : [$value]);
+    }
     public function native(?BasicType $value, int $depth = 1): mixed
     {
         $this->budget->depth($depth);
@@ -101,7 +112,7 @@ final readonly class SourceValues
     public function properties(DictionaryType $dictionary, array $classes = []): StructureProperties
     {
         $references = [];
-        foreach ($this->items($dictionary->get('Ref')) as $reference) {
+        foreach ($this->references($dictionary->get('Ref')) as $reference) {
             $references[] = $this->key($reference);
         }
         return new StructureProperties($this->identifier($dictionary->get('ID')), $this->optionalText($dictionary, 'Lang'), $this->text($dictionary->get('ActualText')), $this->optionalText($dictionary, 'Alt'), $this->optionalText($dictionary, 'E'), $classes, $references);

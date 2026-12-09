@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PDF\Html\Tests\Reading;
 
 use PDF\Html\Model\LinkAnnotation;
+use PDF\Html\Model\StructureElement;
 use PDF\Html\Model\TaggedDocument;
 use PDF\Html\Reading\ReadPdfSource;
 use PDF\Html\Reading\ReadingException;
@@ -46,6 +47,31 @@ final class LinkActionsReadingTest extends TestCase
         $html = (new \PDF\Html\HtmlDeriver())->derive($source)->html;
         self::assertStringContainsString('id="pdf-id-ff00"', $html);
         self::assertStringContainsString('href="#pdf-id-ff00"', $html);
+    }
+
+    public function testSingleIndirectKidsAndReferencesKeepTheirReferenceKeys(): void
+    {
+        // The Part's K and the Link's Ref hold one indirect reference rather than an array, like the root's K.
+        $source = $this->read([
+            6 => '<< /Type /StructElem /S /Document /P 5 0 R /K [16 0 R 10 0 R] >>',
+            16 => '<< /Type /StructElem /S /Part /P 6 0 R /K 7 0 R >>',
+            7 => '<< /Type /StructElem /S /P /P 16 0 R /Pg 3 0 R /K 0 /ID (target) >>',
+            10 => '<< /Type /StructElem /S /Link /P 6 0 R /Pg 3 0 R /Ref 7 0 R /K [<< /Type /OBJR /Obj 12 0 R >>] >>',
+            15 => '<< /S /GoTo /D [3 0 R /Fit] /SD [7 0 R /Fit] >>',
+        ]);
+        self::assertSame('obj-6-0', $source->structure[0]->key);
+        $part = $source->structure[0]->children[0];
+        self::assertInstanceOf(StructureElement::class, $part);
+        $target = $part->children[0];
+        self::assertInstanceOf(StructureElement::class, $target);
+        self::assertSame('obj-7-0', $target->key);
+        $link = $source->structure[0]->children[1];
+        self::assertInstanceOf(StructureElement::class, $link);
+        self::assertSame(['obj-7-0'], $link->properties->references);
+        self::assertSame('obj-7-0', $this->annotation($source)->structureTarget);
+        $html = (new \PDF\Html\HtmlDeriver())->derive($source)->html;
+        self::assertStringContainsString('id="target"', $html);
+        self::assertStringContainsString('href="#target"', $html);
     }
 
     public function testNamedDestinationDictionaryPrefersSdOverD(): void

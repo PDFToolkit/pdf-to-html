@@ -4,6 +4,8 @@
 
 ## Non publié
 
+- Rendre les images qui ne peuvent pas être converties nativement, par exemple à cause d'un `SMask`, dans leurs limites peintes découpées par leur conteneur plutôt que sur la page entière. `GraphicContent` porte ces limites physiques dans `$bounds`, et `GraphicPdfExporter` les utilise comme viewport par défaut.
+
 ## 0.8.4 - 2026-11-09
 
 - Mettre à jour la dépendance de développement verrouillée `symfony/filesystem` vers 7.4.23 pour corriger [GHSA-6prc-h956-hxjq](https://github.com/symfony/symfony/security/advisories/GHSA-6prc-h956-hxjq) dans l’outillage de style du code.

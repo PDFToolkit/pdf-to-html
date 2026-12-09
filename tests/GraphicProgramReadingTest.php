@@ -165,6 +165,27 @@ final class GraphicProgramReadingTest extends TestCase
         self::assertStringContainsString(str_contains($context, '/Alternates') ? '/Alternates [' : '/OC ', $export);
     }
 
+    public function testImagesForTheRendererKeepTheirPaintedBounds(): void
+    {
+        $overrides = [
+            3 => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /XObject << /Im 9 0 R >> >> /Contents 4 0 R >>',
+            9 => $this->stream("\xff\x00\x00", '/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceRGB /SMask 10 0 R'),
+            10 => $this->stream("\x80", '/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray'),
+        ];
+        $image = $this->marked('/Figure <</MCID 0>> BDC q 20 0 0 10 50 60 cm /Im Do Q EMC', $overrides)->children[0];
+        self::assertInstanceOf(GraphicContent::class, $image);
+        self::assertSame('unsupported-image', $image->kind);
+        self::assertSame([50.0, 60.0, 70.0, 70.0], $image->bounds);
+        // The renderer receives the image rather than the whole page.
+        $document = (new \PDF\Html\Rendering\GraphicPdfExporter())->export($image);
+        self::assertSame(20.0, $document->widthPoints);
+        self::assertSame(10.0, $document->heightPoints);
+        // Painted bounds are clipped to the page.
+        $image = $this->marked('/Figure <</MCID 0>> BDC q 40 0 0 40 180 -10 cm /Im Do Q EMC', $overrides)->children[0];
+        self::assertInstanceOf(GraphicContent::class, $image);
+        self::assertSame([180.0, 0.0, 200.0, 30.0], $image->bounds);
+    }
+
     public function testCompatibilitySectionsBalanceIndependentlyOfOtherOperatorFamilies(): void
     {
         $marked = $this->marked('/P <</MCID 0>> BDC BX q BX 123 FutureOperator EX BT /F1 12 Tf (Hello) Tj EX ET Q EMC');

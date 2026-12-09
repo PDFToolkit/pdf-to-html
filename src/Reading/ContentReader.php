@@ -7,6 +7,7 @@ namespace PDF\Html\Reading;
 use PDF\Html\Model\ContentGroup;
 use PDF\Html\Model\GraphicContent;
 use PDF\Html\Model\GraphicProgram;
+use PDF\Html\Model\GraphicViewport;
 use PDF\Html\Model\ImageContent;
 use PDF\Html\Model\MarkedContent;
 use PDF\Html\Model\SourceNode;
@@ -144,16 +145,43 @@ final class ContentReader
             return $this->paintedImages[$key] ?? new GraphicContent('unsupported-image', 'An object-reference image is not painted on its associated page; its logical dimensions are unavailable.', page: $page);
         }
         [$logicalWidth, $logicalHeight] = $matrix->unitDimensions();
-        $image = $this->portableImage($stream, $page, $logicalWidth, $logicalHeight, $source);
+        $image = $this->portableImage($stream, $page, $logicalWidth, $logicalHeight, $source, $matrix);
         if (isset($this->paintedImages[$key]) && ($this->paintedImages[$key]->widthPoints !== $logicalWidth || $this->paintedImages[$key]->heightPoints !== $logicalHeight)) {
             $this->ambiguousImages[$key] = true;
         }
         $this->paintedImages[$key] ??= $image;
         return $image;
     }
-    private function portableImage(EncodedStream $stream, int $page, float $logicalWidth, float $logicalHeight, ?GraphicProgram $source = null): ImageContent|GraphicContent
+    private function portableImage(EncodedStream $stream, int $page, float $logicalWidth, float $logicalHeight, ?GraphicProgram $source = null, ?ContentMatrix $matrix = null): ImageContent|GraphicContent
     {
-        return (new PortableImageReader($this->values))->read($stream, $page, $logicalWidth, $logicalHeight, $source);
+        $image = (new PortableImageReader($this->values))->read($stream, $page, $logicalWidth, $logicalHeight, $source);
+        if (!$image instanceof GraphicContent || $source === null || $matrix === null) {
+            return $image;
+        }
+        // A renderer paints an image that cannot be converted natively from its source program. Its painted bounds,
+        // clipped to its container, are the default viewport, rather than the whole page or Form.
+        $bounds = $this->paintedBounds($matrix, $source->boundingBox);
+        return $bounds === null ? $image : new GraphicContent($image->kind, $image->instructions, $image->widthPoints, $image->heightPoints, $image->page, $image->source, $bounds);
+    }
+
+    /**
+     * The physical bounds of the unit square that an image paints, clipped to the bounds of its container.
+     * @param null|array{float, float, float, float} $container
+     * @return null|array{float, float, float, float}
+     */
+    private function paintedBounds(ContentMatrix $matrix, ?array $container): ?array
+    {
+        try {
+            $painted = (new GraphicViewport(0, 0, 1, 1))->transformed($matrix);
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+        $bounds = [$painted->left, $painted->bottom, $painted->right, $painted->top];
+        if ($container !== null) {
+            $bounds = [max($bounds[0], $container[0]), max($bounds[1], $container[1]), min($bounds[2], $container[2]), min($bounds[3], $container[3])];
+        }
+        $bounds = array_map(static fn (int|float $coordinate): float => (float) $coordinate, $bounds);
+        return $bounds[2] > $bounds[0] && $bounds[3] > $bounds[1] ? $bounds : null;
     }
 
     /**
@@ -189,7 +217,7 @@ final class ContentReader
                 if (!$frame->suppressContent && !$frame->artifact) {
                     [$logicalWidth, $logicalHeight] = $matrix->unitDimensions();
                     $this->values->budget->consume('nodes');
-                    $image = $this->portableImage($instruction->inlineImage->stream(), $number, $logicalWidth, $logicalHeight, $program($index, $index));
+                    $image = $this->portableImage($instruction->inlineImage->stream(), $number, $logicalWidth, $logicalHeight, $program($index, $index), $matrix);
                     if ($image instanceof GraphicContent) {
                         $this->values->budget->diagnostic('Inline image data could not be converted; its logical dimensions are retained in a placeholder: ' . $image->instructions);
                     }

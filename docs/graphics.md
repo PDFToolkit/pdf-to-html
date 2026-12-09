@@ -52,7 +52,10 @@ matrix is composed with the page transform once; export does not apply it again
 when calling the root XObject.
 
 For page programs, the default viewport is the source page's physical CropBox;
-standalone Form programs use their transformed Form bounds. A structure `BBox`
+standalone Form programs use their transformed Form bounds. An image that cannot be
+converted natively, e.g. because of an `SMask`, carries its painted bounds clipped
+to its container in `GraphicContent::$bounds`, so the renderer receives the image
+rather than the whole page. A structure `BBox`
 can supply the figure viewport, or an application can pass `GraphicViewport`
 explicitly through `ContentGroup`. Those source-coordinate bounds are transformed
 once by the page matrix, including for a standalone Form: explicit viewports are

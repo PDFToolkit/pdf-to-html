@@ -39,6 +39,23 @@ def chunks(data):
     return result
 
 
+def without_browser_metadata(jpeg):
+    """Independent marker walk: the JPEG without its ICC profile and Exif segments, and the bodies of those segments."""
+    assert jpeg[:2] == b'\xff\xd8'
+    kept, left_out, at = jpeg[:2], [], 2
+    while jpeg[at + 1] != 0xda:
+        assert jpeg[at] == 0xff and jpeg[at + 1] not in (0x00, 0xff, 0xd8, 0xd9), at
+        end = at + 2 + int.from_bytes(jpeg[at + 2:at + 4], 'big')
+        body = jpeg[at + 4:end]
+        if (jpeg[at + 1] == 0xe2 and body.startswith(b'ICC_PROFILE\0')) or (jpeg[at + 1] == 0xe1 and body.startswith(b'Exif\0\0')):
+            left_out.append(body)
+        else:
+            kept += jpeg[at:end]
+        at = end
+    # The fixture writes its metadata before the scan; entropy-coded data is compared byte for byte.
+    return kept + jpeg[at:], left_out
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--php', default='php')
@@ -52,7 +69,7 @@ def main():
     assert hashlib.sha256(fixture.read_bytes()).hexdigest() == manifest['sha256']
     run([args.qpdf, '--check', fixture])
     pdf = PdfReader(fixture, strict=True)
-    assert len(pdf.pages) == len(manifest['cases']) == 26
+    assert len(pdf.pages) == len(manifest['cases']) == 28
     (ROOT / '_build').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='codec-images-', dir=ROOT / '_build') as temporary:
         directory = args.export.resolve() if args.export else Path(temporary)
@@ -63,9 +80,9 @@ def main():
         html = html_parser.parse((directory / 'derived.html').read_text())
         assert not html_parser.errors, html_parser.errors
         images = list(html.iter('img'))
-        assert len(images) == 26
+        assert len(images) == 28
         assert sum(item['code'] == 'image-placeholder' for item in exported['diagnostics']) == 5
-        report = {'sourceSha256': manifest['sha256'], 'htmlSha256': exported['htmlSha256'], 'cases': [], 'pixelPolicy': 'JPX samples exact against OpenJPEG goldens. JPEG IDCT tolerance one level against Pillow/libjpeg YCbCr output. No claim of ICC display/pixel equivalence.'}
+        report = {'sourceSha256': manifest['sha256'], 'htmlSha256': exported['htmlSha256'], 'cases': [], 'pixelPolicy': 'JPX samples exact against OpenJPEG goldens. JPEG IDCT tolerance one level against Pillow/libjpeg YCbCr output. A reused JPEG holds the PDF stream bytes, without the ICC profile or Exif block that only a browser applies. No claim of ICC display/pixel equivalence.'}
         browser_cases = []
         for page, case, element in zip(pdf.pages, manifest['cases'], images):
             image = page['/Resources']['/XObject']['/I']
@@ -74,6 +91,7 @@ def main():
             assert element.attrib['alt'] == case['name']
             location = element.attrib['src']
             item = {'name': case['name'], 'pdfSourceHash': True, 'html5': True}
+            control = None
             if case['fallback']:
                 assert location.startswith('data:image/gif;base64,')
                 assert any(case['fallback'] in item['message'] for item in exported['diagnostics'] if item['code'] == 'source-interpretation'), case['name']
@@ -96,8 +114,32 @@ def main():
             else:
                 data = (directory / location).read_bytes()
             if case['mediaType'] == 'image/jpeg':
-                assert data == image._data
-                item['jpegPreservedExactly'] = True
+                kept, left_out = without_browser_metadata(image._data)
+                assert data == kept, case['name']
+                assert hashlib.sha256(data).hexdigest() == case['reusedSha256']
+                if case['browserMetadata'] is None:
+                    assert left_out == [] and data == image._data
+                    item['jpegPreservedExactly'] = True
+                else:
+                    # Only the metadata leaves: an independent decoder reads the same samples from the PDF stream and from the HTML.
+                    assert len(left_out) == 1 and data != image._data
+                    with Image.open(io.BytesIO(image._data)) as stored, Image.open(io.BytesIO(data)) as reused:
+                        stored.load()
+                        reused.load()
+                        assert stored.mode == reused.mode == 'RGB' and stored.tobytes() == reused.tobytes()
+                        assert 'icc_profile' not in reused.info and len(reused.getexif()) == 0
+                        if case['browserMetadata'] == 'icc-profile':
+                            profile = stored.info['icc_profile']
+                            assert left_out[0] == b'ICC_PROFILE\0\x01\x01' + profile
+                            managed = ImageCms.profileToProfile(stored, ImageCms.ImageCmsProfile(io.BytesIO(profile)), ImageCms.createProfile('sRGB'), outputMode='RGB')
+                            # The control is discriminating: LittleCMS displays other colours when it applies this profile.
+                            item['littleCmsProfileEffect'] = max(abs(a - b) for a, b in zip(stored.tobytes(), managed.tobytes()))
+                            assert item['littleCmsProfileEffect'] >= 64
+                        else:
+                            assert case['browserMetadata'] == 'exif-orientation' and stored.getexif().get(0x0112) == 6
+                            item['exifOrientation'] = 6
+                    item['jpegReusedWithout'] = case['browserMetadata']
+                    control = {'kind': case['browserMetadata'], 'source': 'data:image/jpeg;base64,' + base64.b64encode(image._data).decode()}
             else:
                 content = chunks(data)
                 assert content[b'IHDR'][:8] == struct.pack('>II', case['width'], case['height'])
@@ -145,14 +187,15 @@ def main():
                     preview = decoded.convert('RGBA')
                 canvas = Image.new('RGBA', preview.size, 'white')
                 canvas.alpha_composite(preview.convert('RGBA'))
-                browser_cases.append({'name': case['name'], 'fallback': None, 'width': case['width'], 'height': case['height'], 'rgba': base64.b64encode(canvas.tobytes()).decode(), 'tolerance': 2, 'iccProfile': case['iccSha256'] is not None, 'witness': witness})
+                browser_cases.append({'name': case['name'], 'fallback': None, 'width': case['width'], 'height': case['height'], 'rgba': base64.b64encode(canvas.tobytes()).decode(), 'tolerance': 2, 'iccProfile': case['iccSha256'] is not None, 'witness': witness, 'control': control})
             report['cases'].append(item)
         assert [case['fallback'] for case in manifest['cases'] if case['fallback']] == ['rounding', 'signedness', 'precision', 'grids', 'malformed']
-        report.update(ok=True, nativeCases=21, explicitFallbacks=5)
+        assert [case['browserMetadata'] for case in manifest['cases'] if case['browserMetadata']] == ['icc-profile', 'exif-orientation']
+        report.update(ok=True, nativeCases=23, explicitFallbacks=5)
         (directory / 'browser-cases.json').write_text(json.dumps({'htmlSha256': exported['htmlSha256'], 'sourceSha256': manifest['sha256'], 'cases': browser_cases}, indent=2) + '\n')
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2) + '\n')
-    print('Validated 26 codec image cases: exact JPX/ICC, JPEG PDF colour transforms, four explicit rendering fallbacks, one damaged image')
+    print('Validated 28 codec image cases: exact JPX/ICC, JPEG PDF colour transforms, two JPEGs reused without browser metadata, four explicit rendering fallbacks, one damaged image')
 
 
 if __name__ == '__main__':

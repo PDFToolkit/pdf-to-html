@@ -61,11 +61,19 @@ rendre la conservation directe incorrecte. Un segment APP14 peut porter des octe
 d’application après ses douze octets définis, tels que des éditeurs d’images les
 écrivent pour les fichiers progressifs : la transformation est lue à sa position
 définie, comme le font les navigateurs et les décodeurs PDF. Un segment trop court
-pour la contenir n’est jamais conservé directement. Un ICC embarqué ou des
-métadonnées EXIF interdisent aussi cette voie : le navigateur pourrait les
-appliquer indépendamment de la couleur ou de la matrice PDF. Les chaînes de
-filtres et sources externes passent toujours par Reader. L’encodage original
-reste dans `GraphicProgram`.
+pour la contenir n’est jamais conservé directement.
+
+Un navigateur applique un profil ICC embarqué et un bloc Exif, qui peut faire
+pivoter l’image ; un processeur PDF ignore les deux, car le dictionnaire d’image
+donne l’espace de couleur et la matrice de placement donne l’orientation. Lorsque
+ce sont les seules différences, le JPEG est conservé sans eux : chaque segment
+APP2 qui commence par `ICC_PROFILE` et chaque segment APP1 qui commence par la
+signature Exif est écarté, où qu’il se trouve, et tous les autres octets sont
+recopiés dans l’ordre. Les échantillons compressés sont ceux de la source, aucun
+décodeur n’est nécessaire et le budget de ressources est imputé de la longueur
+de la copie. Jusqu’à la version 0.9.0, une telle image était décodée et stockée
+en PNG. Les chaînes de filtres et sources externes passent toujours par Reader.
+L’encodage original reste dans `GraphicProgram`.
 
 ## Images non convertibles
 
@@ -108,10 +116,13 @@ publication.
 
 `DecodedImagePngTest` couvre promotion exacte de précision, priorité PDF/JPX,
 métadonnées, alpha, bornes et compatibilité JPEG navigateur.
+`JpegReuseReadingTest` suit un JPEG conservé sans son profil ICC ni son bloc
+Exif à travers toute une conversion : aucun appel au décodeur, budget de
+ressources et repli décodé.
 `ImageFailureReadingTest` couvre les images illisibles : rejets et limites du
 décodeur, structure JPEG, échantillons et dictionnaires endommagés, chaque budget
 qui refuse, peintures répétées et renderer explicite.
-`tools/build_codec_images_fixture.py` assemble 26 vrais cas d’image avec pypdf.
+`tools/build_codec_images_fixture.py` assemble 28 vrais cas d’image avec pypdf.
 Les sources JP2/J2K et échantillons attendus proviennent d’OpenJPEG 2.5.4 exécuté
 indépendamment ; deux cas d’opacité prémultipliée supplémentaires sont produits
 par Pillow/OpenJPEG avec `tools/build_codec_image_sources.py`.
@@ -121,9 +132,19 @@ IDCT JPEG tolère un niveau d’échantillon, séparément des comparaisons exac
 JPX/PNG. Quatre cas exigent explicitement un rendu : division alpha non entière,
 échantillons signés, précision 12 bits et grilles distinctes. Deux cas JPEG portent
 un segment APP14 allongé de vingt-quatre octets d’application : l’un est conservé
-directement, l’autre est décodé. Un JPEG contient une table de Huffman qui déclare
+directement, l’autre est décodé. Deux autres ajoutent aux mêmes données
+compressées ce que seul un navigateur applique : un profil matriciel dont les
+colorants rouge et bleu sont échangés, et une orientation Exif d’un quart de
+tour. L’oracle retire ces deux segments par son propre parcours des marqueurs et
+exige que le HTML porte exactement ces octets ; Pillow lit les mêmes échantillons
+dans le flux PDF et dans le HTML, et LittleCMS confirme que le profil change les
+couleurs. Dans Chromium et Firefox, le JPEG conservé s’affiche comme Pillow le
+décode, alors que le flux PDF, chargé comme témoin, s’affiche avec des couleurs
+échangées ou pivoté. Playwright désactive la gestion des couleurs de Firefox : le
+harnais rétablit pour cette validation le réglage par défaut d’un Firefox publié,
+`gfx.color_management.mode` 2. Un JPEG contient une table de Huffman qui déclare
 plus de codes que son segment n’en contient : Pillow le refuse indépendamment, et
-la conversion garde son substitut avec les vingt-cinq autres cas.
+la conversion garde son substitut avec les vingt-sept autres cas.
 
 ```sh
 python tools/build_codec_image_sources.py --check

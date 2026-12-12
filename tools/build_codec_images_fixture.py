@@ -29,6 +29,37 @@ def pack_samples(planes, width, height, bits):
     return bytes(output)
 
 
+def exchanged_profile():
+    """A matrix RGB profile whose red and blue colorants are exchanged: a browser that applies it visibly swaps both channels."""
+    def xyz(*values):
+        return b'XYZ \0\0\0\0' + b''.join(struct.pack('>i', round(value * 65536)) for value in values)
+    text = b'Red and blue exchanged'
+    description = b'desc\0\0\0\0' + struct.pack('>I', len(text) + 1) + text + b'\0' + bytes(4 + 4 + 2 + 1 + 67)
+    curve = b'curv\0\0\0\0' + struct.pack('>IH', 1, round(2.2 * 256))
+    # The sRGB colorants adapted to the D50 connection space, as IEC 61966-2-1 profiles record them.
+    red, green, blue = (0.4360, 0.2225, 0.0139), (0.3851, 0.7169, 0.0971), (0.1431, 0.0606, 0.7141)
+    tags = [(b'desc', description), (b'cprt', b'text\0\0\0\0MIT\0'), (b'wtpt', xyz(0.9642, 1.0, 0.8249)),
+            (b'rXYZ', xyz(*blue)), (b'gXYZ', xyz(*green)), (b'bXYZ', xyz(*red)), (b'rTRC', curve), (b'gTRC', curve), (b'bTRC', curve)]
+    table, data, offsets = b'', b'', {}
+    start = 128 + 4 + 12 * len(tags)
+    for signature, body in tags:
+        if body not in offsets:
+            offsets[body] = start + len(data)
+            data += body + bytes(-len(body) % 4)
+        table += signature + struct.pack('>II', offsets[body], len(body))
+    header = (struct.pack('>I', start + len(data)) + bytes(4) + bytes([2, 0x10, 0, 0]) + b'mntrRGB XYZ ' + struct.pack('>6H', 2026, 1, 1, 0, 0, 0)
+              + b'acsp' + bytes(28) + struct.pack('>3i', round(0.9642 * 65536), 65536, round(0.8249 * 65536)) + bytes(48))
+    assert len(header) == 128
+    return header + struct.pack('>I', len(tags)) + table + data
+
+
+def after_jfif(jpeg, marker, body):
+    """Insert one application segment where image libraries write it: right after the JFIF segment."""
+    assert jpeg[2:4] == b'\xff\xe0' and jpeg[6:11] == b'JFIF\0'
+    at = 4 + int.from_bytes(jpeg[4:6], 'big')
+    return jpeg[:at] + bytes([0xff, marker]) + struct.pack('>H', len(body) + 2) + body + jpeg[at:]
+
+
 def fixture():
     writer = PdfWriter()
     writer.pdf_header = '%PDF-2.0'
@@ -64,13 +95,17 @@ def fixture():
         ('jpeg-adobe-extended', 'rgb.jpg', {'DecodeParms': D({N('/ColorTransform'): I(1)})}, None),
         ('jpeg-adobe-extended-priority', 'rgb.jpg', {'DecodeParms': D({N('/ColorTransform'): I(1)})}, None),
         ('jpeg-damaged', 'rgb.jpg', {'DecodeParms': D({N('/ColorTransform'): I(0)})}, 'malformed'),
+        ('jpeg-icc-profile', 'rgb.jpg', {}, None),
+        ('jpeg-exif-orientation', 'rgb.jpg', {}, None),
     ]
+    reusable = ['jpeg-native', 'jpeg-adobe-zero', 'jpeg-adobe-extended', 'jpeg-icc-profile', 'jpeg-exif-orientation']
     elements, parents, cases = [], [], []
     for index, (name, filename, options, fallback) in enumerate(variants):
         encoded = (SOURCES / filename).read_bytes()
         jpeg = filename.endswith('.jpg')
         alpha = options.get('SMaskInData') in [1, 2]
         icc = None
+        metadata = None
         if jpeg:
             width, height, bits, colors = 13, 7, 8, 3
             samples = None
@@ -104,6 +139,16 @@ def fixture():
                     at += 2 + int.from_bytes(encoded[at + 2:at + 4], 'big')
                 encoded[at + 5] = 0xff
                 encoded = bytes(encoded)
+            # The HTML holds these bytes when the JPEG is reused; the PDF stream may add what only a browser applies.
+            reused = encoded
+            if name == 'jpeg-icc-profile':
+                # A PDF processor reads DeviceRGB from the image dictionary and ignores this profile.
+                metadata = 'icc-profile'
+                encoded = after_jfif(encoded, 0xe2, b'ICC_PROFILE\0\x01\x01' + exchanged_profile())
+            if name == 'jpeg-exif-orientation':
+                # Orientation six asks for a quarter turn that the PDF placement matrix does not make.
+                metadata = 'exif-orientation'
+                encoded = after_jfif(encoded, 0xe1, b'Exif\0\0MM\0*' + struct.pack('>IHHHIHHI', 8, 1, 0x0112, 3, 1, 6, 0, 0))
         else:
             golden = json.loads((SOURCES / (filename + '.json')).read_text())
             width, height = golden['width'], golden['height']
@@ -134,7 +179,7 @@ def fixture():
         page[N('/Contents')] = writer._add_object(stream)
         element = writer._add_object(D({N('/Type'): N('/StructElem'), N('/S'): N('/Figure'), N('/P'): document_ref, N('/Pg'): page.indirect_reference, N('/K'): I(0), N('/Alt'): T(name)}))
         elements.append(element);parents.extend([I(index), A([element])])
-        cases.append({'name': name, 'page': index + 1, 'width': width, 'height': height, 'components': colors, 'bits': bits, 'alpha': alpha, 'samples': samples, 'fallback': fallback, 'iccSha256': icc, 'source': filename, 'sourceSha256': hashlib.sha256(encoded).hexdigest(), 'mediaType': 'image/jpeg' if name in ['jpeg-native', 'jpeg-adobe-zero', 'jpeg-adobe-extended'] else 'image/png'})
+        cases.append({'name': name, 'page': index + 1, 'width': width, 'height': height, 'components': colors, 'bits': bits, 'alpha': alpha, 'samples': samples, 'fallback': fallback, 'iccSha256': icc, 'source': filename, 'sourceSha256': hashlib.sha256(encoded).hexdigest(), 'mediaType': 'image/jpeg' if name in reusable else 'image/png', 'browserMetadata': metadata, 'reusedSha256': hashlib.sha256(reused).hexdigest() if name in reusable else None})
     document[N('/K')] = A(elements)
     tree[N('/ParentTree')] = writer._add_object(D({N('/Nums'): A(parents)}))
     tree[N('/ParentTreeNextKey')] = I(len(cases))

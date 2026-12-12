@@ -66,8 +66,8 @@ final class PortableImageReader
             $bits = $this->values->integer($dictionary->get('BitsPerComponent'), 8);
             if ($codec && $filter->value === 'DCTDecode' && !$external && $single && $bits === 8 && $this->values->value($dictionary, 'BitsPerComponent') instanceof IntegerType && !$this->present($dictionary, 'Decode')
                 && in_array($color, ['DeviceGray', 'DeviceRGB'], true)) {
-                $bytes = $stream->encodedBytes();
-                if ((new JpegBrowserCompatibility($this->values->budget))->matches($bytes, $width, $height, $color === 'DeviceGray' ? 1 : 3, $this->colorTransform($dictionary))) {
+                $bytes = (new JpegBrowserCompatibility($this->values->budget))->reusable($stream->encodedBytes(), $width, $height, $color === 'DeviceGray' ? 1 : 3, $this->colorTransform($dictionary));
+                if ($bytes !== null) {
                     $this->values->budget->consume('assets', strlen($bytes));
                     return new ImageContent($bytes, 'image/jpeg', $logicalWidth, $logicalHeight, $page, $source);
                 }

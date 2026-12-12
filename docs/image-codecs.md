@@ -58,11 +58,18 @@ is authoritative in PDF; browser JFIF precedence and ASCII RGB component IDs can
 still make passthrough unsafe. An APP14 segment may carry application bytes after
 its twelve defined bytes, as image editors write them for progressive files: the
 transform is read at its defined position, as browsers and PDF decoders read it.
-A segment too short to hold it is never passed through. Embedded ICC and EXIF
-metadata also prevent direct reuse, because a browser could apply them
-independently of the PDF colour space or placement matrix. Filter chains and
-external sources always use Reader's prepared stream path. The original encoded
-source remains in `GraphicProgram`.
+A segment too short to hold it is never passed through.
+
+A browser applies an embedded ICC profile and an Exif block, which can turn the
+image; a PDF processor ignores both, because the image dictionary gives the
+colour space and the placement matrix gives the orientation. When they are the
+only difference, the JPEG is reused without them: every APP2 segment that starts
+with `ICC_PROFILE` and every APP1 segment that starts with the Exif signature is
+left out, wherever it stands, and every other byte is copied in order. The
+compressed samples are the source samples, no decoder is needed and the asset
+budget is charged with the length of the copy. Through 0.9.0 such an image was
+decoded and stored as PNG. Filter chains and external sources always use Reader's
+prepared stream path. The original encoded source remains in `GraphicProgram`.
 
 ## Images that cannot be converted
 
@@ -103,10 +110,13 @@ damaged for every reader: inspect the diagnostics before publication.
 
 `DecodedImagePngTest` exercises exact depth promotion, PDF/JPX precedence,
 metadata validation, alpha semantics, bounds and browser JPEG compatibility.
+`JpegReuseReadingTest` follows a JPEG reused without its ICC profile and Exif
+block through a whole conversion: no decoder call, the asset budget and the
+decoded fallback.
 `ImageFailureReadingTest` covers images that cannot be read: decoder rejections
 and limits, damaged JPEG structure, samples and dictionaries, each refusing budget,
 repeated paintings and the explicit renderer.
-`tools/build_codec_images_fixture.py` packages 26 real image cases with pypdf.
+`tools/build_codec_images_fixture.py` packages 28 real image cases with pypdf.
 The retained JP2/J2K source and sample goldens originate in independently run
 OpenJPEG 2.5.4; two additional associated-opacity sources are generated with
 Pillow/OpenJPEG by `tools/build_codec_image_sources.py`. `tools/validate_codec_images.py`
@@ -115,9 +125,19 @@ ICC bytes and Pillow decoding. JPEG IDCT comparison allows one sample level,
 independently of exact JPX/PNG comparisons. Four cases explicitly need rendering:
 non-integral alpha division, signed samples, 12-bit samples and distinct grids.
 Two JPEG cases carry an APP14 segment extended by twenty-four application bytes:
-one is passed through, the other is decoded. One JPEG holds a Huffman table that
-declares more codes than its segment contains: Pillow refuses it independently,
-and the conversion keeps its placeholder with the other twenty-five cases.
+one is passed through, the other is decoded. Two more add to the same compressed
+data what only a browser applies: a matrix profile whose red and blue colorants
+are exchanged, and an Exif orientation of a quarter turn. The oracle removes both
+segments with its own marker walk and requires the HTML to hold exactly those
+bytes; Pillow reads the same samples from the PDF stream and from the HTML, and
+LittleCMS confirms that the profile changes the colours. In Chromium and Firefox
+the reused JPEG is displayed as Pillow decodes it, while the PDF stream, loaded
+as a control, is displayed with exchanged colours or turned. Playwright turns
+Firefox colour management off: the harness restores the default of a released
+Firefox, `gfx.color_management.mode` 2, for this validation. One JPEG holds a
+Huffman table that declares more codes than its segment contains: Pillow refuses
+it independently, and the conversion keeps its placeholder with the other
+twenty-seven cases.
 
 ```sh
 python tools/build_codec_image_sources.py --check

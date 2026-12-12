@@ -4,14 +4,44 @@ declare(strict_types=1);
 
 namespace PDF\Html\Reading;
 
-/** Only pass JPEG through when browser colour/metadata conventions agree with the PDF. */
+/** Only reuse JPEG data when browser colour/metadata conventions agree with the PDF. */
 final readonly class JpegBrowserCompatibility
 {
     public function __construct(private ReadingBudget $budget)
     {
     }
 
-    public function matches(string $bytes, int $width, int $height, int $components, ?int $colorTransform): bool
+    /**
+     * The JPEG data that a browser displays as the PDF defines the image, or null when the image must be decoded.
+     *
+     * A browser applies an embedded ICC profile and Exif block, which a PDF processor ignores: both are
+     * left out of the returned copy. Every other byte is the source byte, in order.
+     */
+    public function reusable(string $bytes, int $width, int $height, int $components, ?int $colorTransform): ?string
+    {
+        $applied = $this->applied($bytes, $width, $height, $components, $colorTransform);
+        if ($applied === null) {
+            return null;
+        }
+        if ($applied === []) {
+            return $bytes;
+        }
+        $copy = '';
+        $cursor = 0;
+        foreach ($applied as [$start, $end]) {
+            $copy .= substr($bytes, $cursor, $start - $cursor);
+            $cursor = $end;
+        }
+
+        return $copy . substr($bytes, $cursor);
+    }
+
+    /**
+     * Byte ranges of the segments that only a browser applies; null when frame or colour interpretation disagree.
+     *
+     * @return list<array{int, int}>|null
+     */
+    private function applied(string $bytes, int $width, int $height, int $components, ?int $colorTransform): ?array
     {
         if (!str_starts_with($bytes, "\xff\xd8")) {
             throw new ReadingException('A DCT image is missing its JPEG signature.');
@@ -24,6 +54,7 @@ final readonly class JpegBrowserCompatibility
         $jfif = false;
         $rgbIdentifiers = false;
         $safe = true;
+        $applied = [];
         while ($offset < $length) {
             if ($scanning) {
                 $next = strpos($bytes, "\xff", $offset);
@@ -32,6 +63,8 @@ final readonly class JpegBrowserCompatibility
                 }
                 $offset = $next;
             }
+            // Fill bytes before a marker belong to its segment.
+            $boundary = $offset;
             if (ord($bytes[$offset++]) !== 255) {
                 throw new ReadingException('A JPEG marker boundary is invalid.');
             }
@@ -50,7 +83,7 @@ final readonly class JpegBrowserCompatibility
             if ($marker === 0xd9) {
                 $pdfTransform = $adobe ?? $colorTransform ?? ($components === 3 ? 1 : 0);
                 $browserTransform = $jfif ? 1 : ($adobe ?? ($rgbIdentifiers ? 0 : 1));
-                return $frame && $safe && ($components === 1 || $pdfTransform === $browserTransform);
+                return $frame && $safe && ($components === 1 || $pdfTransform === $browserTransform) ? $applied : null;
             }
             if ($marker === 0 || $marker === 0xd8 || ($marker >= 0xd0 && $marker <= 0xd7) || $offset + 2 > $length) {
                 throw new ReadingException('A JPEG marker is invalid or truncated.');
@@ -75,11 +108,11 @@ final readonly class JpegBrowserCompatibility
                 $safe = $safe && ord($bytes[$start]) === 8;
                 $rgbIdentifiers = $count === 3 && $bytes[$start + 6] === 'R' && $bytes[$start + 9] === 'G' && $bytes[$start + 12] === 'B';
             } elseif ($marker >= 0xc0 && $marker <= 0xcf && $marker !== 0xc4) {
-                return false;
+                return null;
             } elseif ($marker === 0xee && $bodyLength >= 5 && substr($bytes, $start, 5) === 'Adobe') {
                 // Encoders append application bytes after the transform; browsers and PDF decoders read it at its defined position.
                 if ($bodyLength < 12 || ord($bytes[$start + 11]) > 1 || ($adobe !== null && $adobe !== ord($bytes[$start + 11]))) {
-                    return false;
+                    return null;
                 }
                 $adobe = ord($bytes[$start + 11]);
             } elseif ($marker === 0xe0 && $bodyLength >= 5 && substr($bytes, $start, 5) === "JFIF\0") {
@@ -87,7 +120,7 @@ final readonly class JpegBrowserCompatibility
             } elseif (($marker === 0xe2 && $bodyLength >= 12 && substr($bytes, $start, 12) === "ICC_PROFILE\0")
                 || ($marker === 0xe1 && $bodyLength >= 6 && substr($bytes, $start, 6) === "Exif\0\0")) {
                 // Browsers apply these; the PDF image's colour space and matrix are authoritative.
-                $safe = false;
+                $applied[] = [$boundary, $offset + $size];
             }
             $offset += $size;
             $scanning = $marker === 0xda;

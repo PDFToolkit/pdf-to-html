@@ -28,9 +28,10 @@ final class CodecImageReadingTest extends TestCase
         $document = new \DOMDocument();
         @$document->loadHTML($result->html);
         $images = $document->getElementsByTagName('img');
-        self::assertCount(26, $images);
+        self::assertCount(28, $images);
         foreach ($images as $image) {
-            if (in_array($image->getAttribute('alt'), ['jpeg-native', 'jpeg-adobe-zero', 'jpeg-adobe-extended'], true)) {
+            // Leaving out an ICC profile or an Exif block needs no decoder either.
+            if (in_array($image->getAttribute('alt'), ['jpeg-native', 'jpeg-adobe-zero', 'jpeg-adobe-extended', 'jpeg-icc-profile', 'jpeg-exif-orientation'], true)) {
                 self::assertStringStartsWith('data:image/jpeg;base64,', $image->getAttribute('src'));
             } else {
                 self::assertStringStartsWith('data:image/gif;base64,', $image->getAttribute('src'));
@@ -51,8 +52,8 @@ final class CodecImageReadingTest extends TestCase
         $document = new \DOMDocument();
         @$document->loadHTML($result->html);
         $images = $document->getElementsByTagName('img');
-        self::assertCount(26, $manifest['cases']);
-        self::assertCount(26, $images);
+        self::assertCount(28, $manifest['cases']);
+        self::assertCount(28, $images);
         foreach ($manifest['cases'] as $index => $case) {
             $image = $images->item($index);
             self::assertInstanceOf(\DOMElement::class, $image);

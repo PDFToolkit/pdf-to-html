@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "license": "MIT",
-  "sha256": "443aa6648927d70119ef0710ccbd0e1a6809dab58840123a080d3a2b0917bd3f",
+  "sha256": "2271d2f81f6d28c4b62fdc667cf5089bc06261bc7c943eff7151d1d3783ca086",
   "generator": "tools/build_codec_images_fixture.py",
   "cases": [
     {
@@ -17,7 +17,9 @@
       "iccSha256": null,
       "source": "precision-1-signed-0.jp2",
       "sourceSha256": "07389d71ced66d329eb1d09923da5822a18240dcf2b39953c555ffddf94420ac",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-gray-2",
@@ -32,7 +34,9 @@
       "iccSha256": null,
       "source": "precision-2-signed-0.jp2",
       "sourceSha256": "e1ededb62cfcafa477ffd02573387a38e2e627702a9256356c8984c33c6c343f",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-gray-4",
@@ -47,7 +51,9 @@
       "iccSha256": null,
       "source": "precision-4-signed-0.jp2",
       "sourceSha256": "b230ab30c2acb682aecb2748d06b3ec7dbc68abc6a8e62b059756b0866f90345",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-gray-8",
@@ -62,7 +68,9 @@
       "iccSha256": null,
       "source": "precision-8-signed-0.jp2",
       "sourceSha256": "b6c26ebf4f1fd513818fd4cdf3d31cbf6ca6dd7bdf045b51a06ec7faddf610b4",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-gray-16",
@@ -77,7 +85,9 @@
       "iccSha256": null,
       "source": "precision-16-signed-0.jp2",
       "sourceSha256": "aebb1b29c6c5fdc7dda2f7901ae89d1bf578380d1e2e09068fde1188dc87e846",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-rgb-8",
@@ -92,7 +102,9 @@
       "iccSha256": null,
       "source": "rgb-8.jp2",
       "sourceSha256": "d250fcaaa4107e2432c6d153e56487709c5f369f331845f05b2f360d96f7462e",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-rgb-16",
@@ -107,7 +119,9 @@
       "iccSha256": null,
       "source": "rgb-16.jp2",
       "sourceSha256": "5a8296864e58b23d483d69b119c11b468f1009c1c45fdf6bc468ed49201e94fc",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-icc",
@@ -122,7 +136,9 @@
       "iccSha256": "a5b596487c1ecb3b99141141427e6584d63252921a2cc36d8a717d7643414aab",
       "source": "icc-gray.jp2",
       "sourceSha256": "a68aec928cfe1fa395a58aec08a2ab7e9bb8aaf359a4e90a549dd6f6a45fbd49",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-bpc-decode-ignored",
@@ -137,7 +153,9 @@
       "iccSha256": null,
       "source": "precision-4-signed-0.jp2",
       "sourceSha256": "b230ab30c2acb682aecb2748d06b3ec7dbc68abc6a8e62b059756b0866f90345",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-pdf-device-priority",
@@ -152,7 +170,9 @@
       "iccSha256": null,
       "source": "icc-gray.jp2",
       "sourceSha256": "a68aec928cfe1fa395a58aec08a2ab7e9bb8aaf359a4e90a549dd6f6a45fbd49",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-pdf-icc-priority",
@@ -167,7 +187,9 @@
       "iccSha256": "a5b596487c1ecb3b99141141427e6584d63252921a2cc36d8a717d7643414aab",
       "source": "precision-8-signed-0.jp2",
       "sourceSha256": "b6c26ebf4f1fd513818fd4cdf3d31cbf6ca6dd7bdf045b51a06ec7faddf610b4",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-alpha-ignored",
@@ -182,7 +204,9 @@
       "iccSha256": null,
       "source": "alpha-1.jp2",
       "sourceSha256": "71b9211638225a39b60ba93e63055f89fe2cf1f824698d0ec5c742504d5800f7",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-alpha-straight",
@@ -197,7 +221,9 @@
       "iccSha256": null,
       "source": "alpha-1.jp2",
       "sourceSha256": "71b9211638225a39b60ba93e63055f89fe2cf1f824698d0ec5c742504d5800f7",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-alpha-associated-exact",
@@ -212,7 +238,9 @@
       "iccSha256": null,
       "source": "associated-exact.jp2",
       "sourceSha256": "ae04333182819bec141bd44c2a16d2de1402217b0e94113042b47350296d36c8",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-alpha-associated-rounding",
@@ -227,7 +255,9 @@
       "iccSha256": null,
       "source": "associated-rounded.jp2",
       "sourceSha256": "3c7ba5a4edf91b8ad3df560fbc72e6dda7b46747ecf675e21140fed698810423",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-signed",
@@ -242,7 +272,9 @@
       "iccSha256": null,
       "source": "precision-8-signed-1.jp2",
       "sourceSha256": "b056c2758a0d151ec27e3de4c1292540ad4835502d048a42b51d35f850f85ed0",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-depth-12",
@@ -257,7 +289,9 @@
       "iccSha256": null,
       "source": "precision-12-signed-0.jp2",
       "sourceSha256": "d960244b1a6737726a554c7e1482955f11b0bbab07c61b377447368c990b16d6",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpx-grid",
@@ -272,7 +306,9 @@
       "iccSha256": null,
       "source": "subsampled-odd-origin.j2k",
       "sourceSha256": "6ec6fb9a83436f4de9c6ea62a261c4b82b30da80c9e71d7c24d15b18ef700a23",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpeg-native",
@@ -287,7 +323,9 @@
       "iccSha256": null,
       "source": "rgb.jpg",
       "sourceSha256": "f07f61ba92ac25586eba65ee6abf9c9f6b5f6dfa53cf4044e9144c199d27f3ed",
-      "mediaType": "image/jpeg"
+      "mediaType": "image/jpeg",
+      "browserMetadata": null,
+      "reusedSha256": "f07f61ba92ac25586eba65ee6abf9c9f6b5f6dfa53cf4044e9144c199d27f3ed"
     },
     {
       "name": "jpeg-pdf-transform-zero",
@@ -302,7 +340,9 @@
       "iccSha256": null,
       "source": "rgb.jpg",
       "sourceSha256": "f07f61ba92ac25586eba65ee6abf9c9f6b5f6dfa53cf4044e9144c199d27f3ed",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpeg-adobe-priority",
@@ -317,7 +357,9 @@
       "iccSha256": null,
       "source": "rgb.jpg",
       "sourceSha256": "9590f378051eb430159156987441c8a6370c89f224c8a37ffd2889e7d9f1453c",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpeg-identifiers-priority",
@@ -332,7 +374,9 @@
       "iccSha256": null,
       "source": "rgb.jpg",
       "sourceSha256": "95615d6b78f8335c8f1219b45ac5890d7bd8e5d5fb86a2d5942a9880ea72e71a",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpeg-adobe-zero",
@@ -347,7 +391,9 @@
       "iccSha256": null,
       "source": "rgb.jpg",
       "sourceSha256": "83be2310010e0456ba61175ad2b92962cdad8e3bc554fe032dbf415a37378d10",
-      "mediaType": "image/jpeg"
+      "mediaType": "image/jpeg",
+      "browserMetadata": null,
+      "reusedSha256": "83be2310010e0456ba61175ad2b92962cdad8e3bc554fe032dbf415a37378d10"
     },
     {
       "name": "jpeg-adobe-extended",
@@ -362,7 +408,9 @@
       "iccSha256": null,
       "source": "rgb.jpg",
       "sourceSha256": "cc3c5990178b693abc48a2c773b66df00949e4f4630e64b9260efd103bba19fe",
-      "mediaType": "image/jpeg"
+      "mediaType": "image/jpeg",
+      "browserMetadata": null,
+      "reusedSha256": "cc3c5990178b693abc48a2c773b66df00949e4f4630e64b9260efd103bba19fe"
     },
     {
       "name": "jpeg-adobe-extended-priority",
@@ -377,7 +425,9 @@
       "iccSha256": null,
       "source": "rgb.jpg",
       "sourceSha256": "763a0af4306e7fc985584849a1ba493c7c4b320142277b8ac2ac5ff7a91c17b5",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
     },
     {
       "name": "jpeg-damaged",
@@ -392,7 +442,43 @@
       "iccSha256": null,
       "source": "rgb.jpg",
       "sourceSha256": "f6a910d2ecf381605fcc10c07c6059513fb478cdd0ef2bf25cb9f13a9ddb6bee",
-      "mediaType": "image/png"
+      "mediaType": "image/png",
+      "browserMetadata": null,
+      "reusedSha256": null
+    },
+    {
+      "name": "jpeg-icc-profile",
+      "page": 27,
+      "width": 13,
+      "height": 7,
+      "components": 3,
+      "bits": 8,
+      "alpha": false,
+      "samples": null,
+      "fallback": null,
+      "iccSha256": null,
+      "source": "rgb.jpg",
+      "sourceSha256": "d4850d47266d150e6fcdb5b4922407f2ea1befb84614abeb8566fc33d6167412",
+      "mediaType": "image/jpeg",
+      "browserMetadata": "icc-profile",
+      "reusedSha256": "f07f61ba92ac25586eba65ee6abf9c9f6b5f6dfa53cf4044e9144c199d27f3ed"
+    },
+    {
+      "name": "jpeg-exif-orientation",
+      "page": 28,
+      "width": 13,
+      "height": 7,
+      "components": 3,
+      "bits": 8,
+      "alpha": false,
+      "samples": null,
+      "fallback": null,
+      "iccSha256": null,
+      "source": "rgb.jpg",
+      "sourceSha256": "5140ed07dfbd6eeba3ef412d7321e62fdb7897498a7ba82a1106718314c0bdb2",
+      "mediaType": "image/jpeg",
+      "browserMetadata": "exif-orientation",
+      "reusedSha256": "f07f61ba92ac25586eba65ee6abf9c9f6b5f6dfa53cf4044e9144c199d27f3ed"
     }
   ]
 }

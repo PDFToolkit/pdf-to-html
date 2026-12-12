@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-12
+
+- Reuse a JPEG that only metadata applied by browsers and ignored by a PDF processor separates from its PDF meaning. Every APP2 `ICC_PROFILE` segment and every APP1 Exif segment is left out of the copy placed in the HTML; every other byte is copied in order, no decoder is needed and the asset budget is charged with the length of the copy. Through 0.9.0 such an image was decoded and stored as PNG: applications that compare assets must expect `image/jpeg` for these images. A reused JPEG is not decoded: damage inside its compressed data is not detected for these images, and the browser receives it without a diagnostic. Images whose colour transform or sample precision browsers read differently are still decoded. `JpegBrowserCompatibility::matches()` is replaced by `reusable()`, which returns the bytes to place in the HTML or `null`.
+- Refuse a `DeviceRGB` codec image before decoding when its three samples per pixel cannot fit in the remaining instruction budget. Through 0.9.0 the first count took one sample per pixel: such an image was decoded before the exact check refused it.
+- Add independently generated JPEG cases that carry a profile with exchanged red and blue colorants and an Exif quarter turn, checked with qpdf, pypdf, Pillow, LittleCMS, Chromium and Firefox. In both browsers the reused data is displayed as the PDF defines it, while the PDF stream loaded as a control is displayed through its metadata. Document the contract in English and French.
+
 ## 0.9.0 - 2026-12-12
 
 - Keep an image that cannot be read local to that image. Damaged image data or dictionaries, Reader or codec limits and a cumulative adaptation budget that the image would exceed now produce the size-preserving placeholder, the new `unsupported-image-data` graphic kind and a `source-interpretation` diagnostic stating the reason; the rest of the document is converted. Through 0.8.4 these cases stopped the conversion with an exception: applications that relied on it must inspect the diagnostics. Failures outside an image still stop the conversion.

@@ -4,6 +4,12 @@
 
 ## Non publié
 
+## 0.10.0 - 2026-12-12
+
+- Conserver un JPEG que seules des métadonnées appliquées par les navigateurs et ignorées par un processeur PDF séparent de son sens PDF. Chaque segment APP2 `ICC_PROFILE` et chaque segment APP1 Exif est écarté de la copie placée dans le HTML ; tous les autres octets sont recopiés dans l’ordre, aucun décodeur n’est nécessaire et le budget de ressources est imputé de la longueur de la copie. Jusqu’à la version 0.9.0, une telle image était décodée et stockée en PNG : les applications qui comparent les ressources doivent attendre `image/jpeg` pour ces images. Un JPEG conservé n’est pas décodé : une altération de ses données compressées n’est pas détectée pour ces images, et le navigateur la reçoit sans diagnostic. Les images dont les navigateurs lisent autrement la transformation de couleur ou la précision restent décodées. `JpegBrowserCompatibility::matches()` est remplacée par `reusable()`, qui retourne les octets à placer dans le HTML ou `null`.
+- Refuser une image à codec `DeviceRGB` avant son décodage lorsque ses trois échantillons par pixel ne tiennent pas dans le reste du budget d’instructions. Jusqu’à la version 0.9.0, le premier compte retenait un échantillon par pixel : une telle image était décodée avant que le contrôle exact la refuse.
+- Ajouter des cas JPEG produits indépendamment, porteurs d’un profil aux colorants rouge et bleu échangés et d’un quart de tour Exif, contrôlés avec qpdf, pypdf, Pillow, LittleCMS, Chromium et Firefox. Dans les deux navigateurs, les données conservées s’affichent comme le PDF les définit, alors que le flux PDF chargé comme témoin s’affiche à travers ses métadonnées. Documenter le contrat en français et en anglais.
+
 ## 0.9.0 - 2026-12-12
 
 - Limiter à l’image l’effet d’une image illisible. Des données ou un dictionnaire d’image endommagés, une limite du Reader ou d’un codec et un budget cumulatif d’adaptation que l’image dépasserait produisent désormais le substitut dimensionné, le nouveau type d’élément graphique `unsupported-image-data` et un diagnostic `source-interpretation` qui en donne la raison ; le reste du document est converti. Jusqu’à la version 0.8.4, ces cas arrêtaient la conversion par une exception : les applications qui s’appuyaient sur elle doivent examiner les diagnostics. Les échecs extérieurs à une image arrêtent toujours la conversion.

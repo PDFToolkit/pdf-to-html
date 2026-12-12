@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "72914ec987c48fdde47606104ba92921",
+    "content-hash": "3b4f89eb5611c46a2185d83113d2d155",
     "packages": [
         {
             "name": "pdftoolkit/pdf",

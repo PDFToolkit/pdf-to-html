@@ -7,7 +7,9 @@
 A PDF can contain HTML/CSS, associated files, unsafe URLs, scripts and form
 actions. Successful parsing does not make those values safe in a browser.
 Preserve cumulative reader/derivation budgets and inspect diagnostics before
-publication. Do not serve source-associated bytes as executable content just
+publication. A successful conversion can hold placeholders for images that were
+damaged or exceeded a limit; their `source-interpretation` diagnostics state the
+reason. Do not serve source-associated bytes as executable content just
 because their declared media type is HTML or JavaScript.
 
 ## Choose explicit execution and resource policies

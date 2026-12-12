@@ -7,8 +7,11 @@
 Un PDF peut contenir HTML/CSS, fichiers associés, URL dangereuses, scripts et
 actions de formulaire. Réussir l'analyse ne rend pas ces valeurs sûres dans un
 navigateur. Conserver les budgets cumulatifs du lecteur et de la dérivation et
-examiner les diagnostics avant publication. Ne pas servir des octets associés
-comme contenu exécutable sur la seule foi de leur type HTML ou JavaScript déclaré.
+examiner les diagnostics avant publication. Une conversion réussie peut contenir
+des substituts pour des images endommagées ou dépassant une limite ; leurs
+diagnostics `source-interpretation` en donnent la raison. Ne pas servir des
+octets associés comme contenu exécutable sur la seule foi de leur type HTML ou
+JavaScript déclaré.
 
 ## Choisir des politiques d'exécution et de ressources explicites
 

@@ -67,17 +67,50 @@ appliquer indépendamment de la couleur ou de la matrice PDF. Les chaînes de
 filtres et sources externes passent toujours par Reader. L’encodage original
 reste dans `GraphicProgram`.
 
-Une représentation non prise en charge fournit un diagnostic source explicite et
-un substitut dimensionné, ou passe au [`ContentRenderer`](graphics.md) de
-l’application. C’est la disposition de conversion indisponible de Deriving HTML
-from PDF 1.2 §4.4.3 (pages physiques 53–54), sans perte des plans ni revendication
-d’équivalence complète des couleurs entre navigateurs.
+## Images non convertibles
+
+Aucune image n’arrête la conversion de son document. Une image non convertie
+garde ses dimensions logiques dans un élément graphique qui porte toujours son
+`GraphicProgram` d’origine. Le [`ContentRenderer`](graphics.md) de l’application
+peut rendre cet élément ; sinon le HTML reçoit un substitut dimensionné et un
+diagnostic `image-placeholder`. Le type de l’élément graphique indique la raison :
+
+| Type | Raison | Diagnostic source |
+| --- | --- | --- |
+| `unsupported-image` | La représentation exige une capacité absente de la voie native : masques, autres espaces de couleur ou précisions, codec indisponible, plans que PNG ne peut pas porter exactement. | Le message du codec pour les images DCT, JPX et JBIG2 ; le message d’image en ligne pour les images en ligne. |
+| `unsupported-image-context` | `OC` ou `Alternates` choisissent l’image visible. | Le message d’image en ligne pour les seules images en ligne ; voir [graphiques](graphics.md). |
+| `unsupported-image-data` | L’image n’a pas pu être lue : données ou dictionnaire d’image endommagés, limite du Reader ou d’un codec, ou budget cumulatif que l’image dépasserait. | `An image could not be read and is replaced by a placeholder: ` suivi de la raison. |
+
+Jusqu’à la version 0.8.4, le dernier cas arrêtait toute la conversion par une
+exception. Les échecs extérieurs à une image l’arrêtent toujours, par exemple
+dans les flux de contenu, la structure ou l’authentification.
+
+Les budgets restent cumulatifs et comptent le travail accompli. Une image à codec
+est refusée avant son décodage lorsque ses échantillons, chacun compté au moins
+une fois, ne tiennent pas dans le reste du budget d’instructions. Le contrôle
+exact après décodage compte chaque canal et précède l’imputation des
+échantillons ; une ressource trop grande est refusée avant d’être imputée. Le
+contenu qui suit une image refusée est donc toujours converti. Le travail
+antérieur reste imputé, tels les marqueurs parcourus dans un JPEG, et un budget
+épuisé hors d’une image arrête toujours la conversion. Le Reader conserve les
+décodages acceptés ; le lecteur HTML conserve aussi les décodages rejetés : une
+image XObject peinte de nombreuses fois est décodée une fois par conversion,
+qu’elle soit lisible ou non. Chaque diagnostic compte dans le budget de nœuds.
+
+C’est la disposition de conversion indisponible de Deriving HTML from PDF 1.2
+§4.4.3 (pages physiques 53–54), sans perte des plans ni revendication
+d’équivalence complète des couleurs entre navigateurs. Un substitut n’établit pas
+qu’une image est endommagée pour tout lecteur : examiner les diagnostics avant
+publication.
 
 ## Validation indépendante
 
 `DecodedImagePngTest` couvre promotion exacte de précision, priorité PDF/JPX,
 métadonnées, alpha, bornes et compatibilité JPEG navigateur.
-`tools/build_codec_images_fixture.py` assemble 25 vrais cas d’image avec pypdf.
+`ImageFailureReadingTest` couvre les images illisibles : rejets et limites du
+décodeur, structure JPEG, échantillons et dictionnaires endommagés, chaque budget
+qui refuse, peintures répétées et renderer explicite.
+`tools/build_codec_images_fixture.py` assemble 26 vrais cas d’image avec pypdf.
 Les sources JP2/J2K et échantillons attendus proviennent d’OpenJPEG 2.5.4 exécuté
 indépendamment ; deux cas d’opacité prémultipliée supplémentaires sont produits
 par Pillow/OpenJPEG avec `tools/build_codec_image_sources.py`.
@@ -87,7 +120,9 @@ IDCT JPEG tolère un niveau d’échantillon, séparément des comparaisons exac
 JPX/PNG. Quatre cas exigent explicitement un rendu : division alpha non entière,
 échantillons signés, précision 12 bits et grilles distinctes. Deux cas JPEG portent
 un segment APP14 allongé de vingt-quatre octets d’application : l’un est conservé
-directement, l’autre est décodé.
+directement, l’autre est décodé. Un JPEG contient une table de Huffman qui déclare
+plus de codes que son segment n’en contient : Pillow le refuse indépendamment, et
+la conversion garde son substitut avec les vingt-cinq autres cas.
 
 ```sh
 python tools/build_codec_image_sources.py --check

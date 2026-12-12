@@ -63,6 +63,7 @@ def fixture():
         ('jpeg-adobe-zero', 'rgb.jpg', {'DecodeParms': D({N('/ColorTransform'): I(1)})}, None),
         ('jpeg-adobe-extended', 'rgb.jpg', {'DecodeParms': D({N('/ColorTransform'): I(1)})}, None),
         ('jpeg-adobe-extended-priority', 'rgb.jpg', {'DecodeParms': D({N('/ColorTransform'): I(1)})}, None),
+        ('jpeg-damaged', 'rgb.jpg', {'DecodeParms': D({N('/ColorTransform'): I(0)})}, 'malformed'),
     ]
     elements, parents, cases = [], [], []
     for index, (name, filename, options, fallback) in enumerate(variants):
@@ -94,6 +95,15 @@ def fixture():
                     # Image editors append application bytes after the transform, here twenty-four of them.
                     adobe += bytes((position * 37 + 11) % 256 for position in range(24))
                 encoded = encoded[:2] + b'\xff\xee' + struct.pack('>H', len(adobe) + 2) + adobe + encoded[2:]
+            if name == 'jpeg-damaged':
+                # The first Huffman table declares more codes than its segment holds; every marker boundary stays valid.
+                encoded = bytearray(encoded)
+                at = 2
+                while encoded[at + 1] != 0xc4:
+                    assert encoded[at] == 0xff and encoded[at + 1] != 0xda
+                    at += 2 + int.from_bytes(encoded[at + 2:at + 4], 'big')
+                encoded[at + 5] = 0xff
+                encoded = bytes(encoded)
         else:
             golden = json.loads((SOURCES / (filename + '.json')).read_text())
             width, height = golden['width'], golden['height']

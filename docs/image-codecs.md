@@ -64,17 +64,48 @@ independently of the PDF colour space or placement matrix. Filter chains and
 external sources always use Reader's prepared stream path. The original encoded
 source remains in `GraphicProgram`.
 
-Unsupported representations produce an explicit source diagnostic and a
-size-preserving placeholder, or are handled by the application's
-[`ContentRenderer`](graphics.md). This is the conversion-unavailable disposition
-in Deriving HTML from PDF 1.2 §4.4.3 (physical pages 53–54), not a loss of source
-planes or a claim of complete browser colour equivalence.
+## Images that cannot be converted
+
+No image stops the conversion of its document. An image that is not converted
+keeps its logical dimensions in a graphic that still holds its original
+`GraphicProgram`. The application's [`ContentRenderer`](graphics.md) may render
+that graphic; otherwise the HTML holds a size-preserving placeholder and an
+`image-placeholder` diagnostic. The graphic kind states the reason:
+
+| Kind | Reason | Source diagnostic |
+| --- | --- | --- |
+| `unsupported-image` | The representation needs a capability outside the native path: masks, other colour spaces or depths, an unavailable codec, planes that PNG cannot hold exactly. | The codec message for DCT, JPX and JBIG2 images; the inline-image message for inline images. |
+| `unsupported-image-context` | `OC` or `Alternates` select the visible image. | The inline-image message for inline images only; see [graphics](graphics.md). |
+| `unsupported-image-data` | The image could not be read: damaged data or image dictionary, a Reader or codec limit, or a cumulative budget that the image would exceed. | `An image could not be read and is replaced by a placeholder: ` followed by the reason. |
+
+Through 0.8.4, the last case stopped the whole conversion with an exception.
+Failures outside an image still do, in content streams, structure or
+authentication for example.
+
+Budgets remain cumulative and charge the work that was done. A codec image is
+refused before it is decoded when its samples, each charged at least once, cannot
+fit in what remains of the instruction budget. The exact check after decoding
+counts every channel and runs before the samples are charged; an asset that does
+not fit is refused before it is charged. The content that follows a refused image
+is therefore still converted. Earlier work stays charged, such as the markers
+scanned in a JPEG, and a budget exhausted outside an image still stops the
+conversion. The Reader keeps accepted decodes; the HTML reader also keeps rejected
+ones, so an image XObject painted many times is decoded once per conversion
+whether or not it can be read. Every diagnostic counts against the node budget.
+
+This is the conversion-unavailable disposition in Deriving HTML from PDF 1.2
+§4.4.3 (physical pages 53–54), not a loss of source planes or a claim of complete
+browser colour equivalence. A placeholder does not establish that an image is
+damaged for every reader: inspect the diagnostics before publication.
 
 ## Independent validation
 
 `DecodedImagePngTest` exercises exact depth promotion, PDF/JPX precedence,
 metadata validation, alpha semantics, bounds and browser JPEG compatibility.
-`tools/build_codec_images_fixture.py` packages 25 real image cases with pypdf.
+`ImageFailureReadingTest` covers images that cannot be read: decoder rejections
+and limits, damaged JPEG structure, samples and dictionaries, each refusing budget,
+repeated paintings and the explicit renderer.
+`tools/build_codec_images_fixture.py` packages 26 real image cases with pypdf.
 The retained JP2/J2K source and sample goldens originate in independently run
 OpenJPEG 2.5.4; two additional associated-opacity sources are generated with
 Pillow/OpenJPEG by `tools/build_codec_image_sources.py`. `tools/validate_codec_images.py`
@@ -83,7 +114,9 @@ ICC bytes and Pillow decoding. JPEG IDCT comparison allows one sample level,
 independently of exact JPX/PNG comparisons. Four cases explicitly need rendering:
 non-integral alpha division, signed samples, 12-bit samples and distinct grids.
 Two JPEG cases carry an APP14 segment extended by twenty-four application bytes:
-one is passed through, the other is decoded.
+one is passed through, the other is decoded. One JPEG holds a Huffman table that
+declares more codes than its segment contains: Pillow refuses it independently,
+and the conversion keeps its placeholder with the other twenty-five cases.
 
 ```sh
 python tools/build_codec_image_sources.py --check

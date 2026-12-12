@@ -52,7 +52,7 @@ def main():
     assert hashlib.sha256(fixture.read_bytes()).hexdigest() == manifest['sha256']
     run([args.qpdf, '--check', fixture])
     pdf = PdfReader(fixture, strict=True)
-    assert len(pdf.pages) == len(manifest['cases']) == 25
+    assert len(pdf.pages) == len(manifest['cases']) == 26
     (ROOT / '_build').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='codec-images-', dir=ROOT / '_build') as temporary:
         directory = args.export.resolve() if args.export else Path(temporary)
@@ -63,8 +63,8 @@ def main():
         html = html_parser.parse((directory / 'derived.html').read_text())
         assert not html_parser.errors, html_parser.errors
         images = list(html.iter('img'))
-        assert len(images) == 25
-        assert sum(item['code'] == 'image-placeholder' for item in exported['diagnostics']) == 4
+        assert len(images) == 26
+        assert sum(item['code'] == 'image-placeholder' for item in exported['diagnostics']) == 5
         report = {'sourceSha256': manifest['sha256'], 'htmlSha256': exported['htmlSha256'], 'cases': [], 'pixelPolicy': 'JPX samples exact against OpenJPEG goldens. JPEG IDCT tolerance one level against Pillow/libjpeg YCbCr output. No claim of ICC display/pixel equivalence.'}
         browser_cases = []
         for page, case, element in zip(pdf.pages, manifest['cases'], images):
@@ -78,6 +78,14 @@ def main():
                 assert location.startswith('data:image/gif;base64,')
                 assert any(case['fallback'] in item['message'] for item in exported['diagnostics'] if item['code'] == 'source-interpretation'), case['name']
                 item['explicitFallback'] = case['fallback']
+                if case['fallback'] == 'malformed':
+                    # The placeholder must not hide an engine limitation: an independent decoder refuses the stream too.
+                    try:
+                        with Image.open(io.BytesIO(image._data)) as damaged:
+                            damaged.load()
+                    except OSError:
+                        item['independentDecoderRejects'] = True
+                    assert item.get('independentDecoderRejects'), case['name']
                 report['cases'].append(item)
                 browser_cases.append({'name': case['name'], 'fallback': case['fallback'], 'width': 1, 'height': 1})
                 continue
@@ -139,11 +147,12 @@ def main():
                 canvas.alpha_composite(preview.convert('RGBA'))
                 browser_cases.append({'name': case['name'], 'fallback': None, 'width': case['width'], 'height': case['height'], 'rgba': base64.b64encode(canvas.tobytes()).decode(), 'tolerance': 2, 'iccProfile': case['iccSha256'] is not None, 'witness': witness})
             report['cases'].append(item)
-        report.update(ok=True, nativeCases=21, explicitFallbacks=4)
+        assert [case['fallback'] for case in manifest['cases'] if case['fallback']] == ['rounding', 'signedness', 'precision', 'grids', 'malformed']
+        report.update(ok=True, nativeCases=21, explicitFallbacks=5)
         (directory / 'browser-cases.json').write_text(json.dumps({'htmlSha256': exported['htmlSha256'], 'sourceSha256': manifest['sha256'], 'cases': browser_cases}, indent=2) + '\n')
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2) + '\n')
-    print('Validated 25 codec image cases: exact JPX/ICC, JPEG PDF colour transforms, four explicit rendering fallbacks')
+    print('Validated 26 codec image cases: exact JPX/ICC, JPEG PDF colour transforms, four explicit rendering fallbacks, one damaged image')
 
 
 if __name__ == '__main__':

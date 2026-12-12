@@ -99,7 +99,10 @@ Lire la [couverture](coverage.md) pour distinguer modèle/fichier/runtime et la
 l'adaptation : profondeur, nœuds, instructions, octets de contenu/texte,
 correspondances, ressources et pages. `DerivationLimits` borne parcours sémantique,
 octets de sortie, ressources et chaînes de rôles. Chaque conversion possède ses
-propres budgets et caches.
+propres budgets et caches. Dépasser une limite arrête la conversion, sauf pour une
+image : une image endommagée, ou qui dépasserait une limite du Reader, d'un codec
+ou le reste d'un budget d'adaptation, devient un
+[substitut accompagné d'un diagnostic](image-codecs.md#images-non-convertibles).
 
 `PdfToHtml` coordonne ces étapes injectables. Un `DocumentReader` configuré avec
 `StandardPasswordAuthentication` authentifie et déchiffre les entrées acceptées

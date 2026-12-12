@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "license": "MIT",
-  "sha256": "2f241e4a2ad11de285162161f3c1608946d318203a8385b785817408c5846890",
+  "sha256": "443aa6648927d70119ef0710ccbd0e1a6809dab58840123a080d3a2b0917bd3f",
   "generator": "tools/build_codec_images_fixture.py",
   "cases": [
     {
@@ -377,6 +377,21 @@
       "iccSha256": null,
       "source": "rgb.jpg",
       "sourceSha256": "763a0af4306e7fc985584849a1ba493c7c4b320142277b8ac2ac5ff7a91c17b5",
+      "mediaType": "image/png"
+    },
+    {
+      "name": "jpeg-damaged",
+      "page": 26,
+      "width": 13,
+      "height": 7,
+      "components": 3,
+      "bits": 8,
+      "alpha": false,
+      "samples": null,
+      "fallback": "malformed",
+      "iccSha256": null,
+      "source": "rgb.jpg",
+      "sourceSha256": "f6a910d2ecf381605fcc10c07c6059513fb478cdd0ef2bf25cb9f13a9ddb6bee",
       "mediaType": "image/png"
     }
   ]

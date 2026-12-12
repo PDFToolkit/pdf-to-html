@@ -128,7 +128,7 @@ un codec supplémentaire. Il doit utiliser le budget fourni et placer le curseur
 à la fin du contenu encodé ; le délimiteur est vérifié. La bibliothèque ne
 recherche pas un sous-texte `EI` commode dans des données binaires arbitraires.
 
-L’extraction raster native utilise aussi les plans exacts de Reader. Le [contrat des images décodées](image-codecs.md) précise couleur/ICC/alpha JPX, ColorTransform JPEG et cas non représentables explicites.
+L’extraction raster native utilise aussi les plans exacts de Reader. Le [contrat des images décodées](image-codecs.md) précise couleur/ICC/alpha JPX, ColorTransform JPEG et cas non représentables explicites. Une image endommagée ou dépassant une limite reçoit le même substitut, avec son propre type d’élément graphique et son diagnostic ; le reste du document est converti.
 Masques, autres espaces couleur et profondeurs peuvent utiliser un placeholder
 ou la capacité explicite de rendu, dont les programmes/ressources originaux
 restent disponibles. `GraphicPdfExporter` reconstruit un PDF isolé et

@@ -96,7 +96,10 @@ L'installation du package ne démarre aucun moteur implicitement.
 Le profil visuel échoue explicitement si le renderer manque ou refuse le groupe.
 La réutilisation sémantique peut omettre des tracés et dégradés non pertinents,
 comme le permettent les sections 4.4.1 et 4.4.5 ; les diagnostics les identifient.
-Une image non convertible reçoit un remplacement à sa taille logique d'affichage.
+Une image non convertible reçoit un remplacement à sa taille logique d'affichage,
+qu'elle exige une autre capacité ou n'ait pas pu être lue ; le
+[contrat des images décodées](image-codecs.md#images-non-convertibles) liste ses
+types d'élément graphique et ses diagnostics.
 
 ## Échantillons d’image natifs et cadrage fax
 

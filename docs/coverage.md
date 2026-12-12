@@ -120,7 +120,9 @@ arbitrary binary data for a convenient `EI` substring.
 
 Native raster extraction also consumes exact Reader codec planes. The [codec image contract](image-codecs.md) covers JPX colour/ICC/alpha, JPEG ColorTransform and explicit non-representable cases. External masks,
 other color spaces and sample depths can use placeholder output or the explicit
-rendering capability, whose original programs/resources remain available.
+rendering capability, whose original programs/resources remain available. An
+image that is damaged or exceeds a limit uses the same placeholder with its own
+graphic kind and diagnostic; the rest of the document is converted.
 `GraphicPdfExporter` reconstructs an isolated PDF, and `RasterContentRenderer`
 passes it to `GraphicsRasterizer`. A visual profile without its required engine
 fails explicitly. No rendering binary is selected or launched implicitly.

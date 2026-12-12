@@ -43,9 +43,11 @@ final class ContentReader
     /** @var array<string, array<int, true>> */
     private array $replacedContent = [];
     private FontTextDecoder $fonts;
+    private PortableImageReader $images;
     public function __construct(private readonly SourceValues $values, private readonly ?InlineImageBoundaryProvider $inlineImages = null)
     {
         $this->fonts = new FontTextDecoder($values);
+        $this->images = new PortableImageReader($values);
     }
 
     /** Register replacements before interpreting any shared page or Form content. */
@@ -153,7 +155,7 @@ final class ContentReader
     }
     private function portableImage(EncodedStream $stream, int $page, float $logicalWidth, float $logicalHeight, ?GraphicProgram $source = null): ImageContent|GraphicContent
     {
-        return (new PortableImageReader($this->values))->read($stream, $page, $logicalWidth, $logicalHeight, $source);
+        return $this->images->read($stream, $page, $logicalWidth, $logicalHeight, $source);
     }
 
     /**
@@ -190,7 +192,7 @@ final class ContentReader
                     [$logicalWidth, $logicalHeight] = $matrix->unitDimensions();
                     $this->values->budget->consume('nodes');
                     $image = $this->portableImage($instruction->inlineImage->stream(), $number, $logicalWidth, $logicalHeight, $program($index, $index));
-                    if ($image instanceof GraphicContent) {
+                    if ($image instanceof GraphicContent && $image->kind !== 'unsupported-image-data') {
                         $this->values->budget->diagnostic('Inline image data could not be converted; its logical dimensions are retained in a placeholder: ' . $image->instructions);
                     }
                     $frame->children[] = $image;

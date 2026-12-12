@@ -90,7 +90,10 @@ No renderer is started implicitly by installing the package.
 The visual profile fails explicitly if its renderer is missing or declines the
 group. Semantic reuse may omit irrelevant paths and shadings, as sections 4.4.1
 and 4.4.5 permit; diagnostics identify those omissions. Images that cannot be
-converted receive a placeholder at their logical display size.
+converted receive a placeholder at their logical display size, whether they need
+another capability or could not be read; the
+[codec image contract](image-codecs.md#images-that-cannot-be-converted) lists
+their graphic kinds and diagnostics.
 
 ## Native image samples and fax framing
 

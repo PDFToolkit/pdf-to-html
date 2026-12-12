@@ -95,6 +95,9 @@ Read [coverage](coverage.md) for model/file/runtime distinctions and
 source adaptation: depth, nodes, instructions, content/text bytes, mappings,
 assets and page count. `DerivationLimits` bounds semantic traversal, output bytes,
 assets and role-map chains. Each conversion owns fresh budgets and caches.
+Exceeding a limit stops the conversion, except for one image: an image that is
+damaged or would exceed a Reader, codec or remaining adaptation limit becomes a
+[placeholder with a diagnostic](image-codecs.md#images-that-cannot-be-converted).
 
 `PdfToHtml` coordinates these injectable stages. A `DocumentReader` configured
 with `StandardPasswordAuthentication` authenticates and decrypts supported input

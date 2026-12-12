@@ -23,11 +23,10 @@ final class JpegReuseReadingTest extends TestCase
         $decoder = new FailingDecoder(new \LogicException('A reusable JPEG must not be decoded.'));
         $result = $this->convert($this->tagged(), self::IMAGE, $decoder);
         self::assertSame(0, $decoder->calls);
-        self::assertCount(1, $result->assets);
-        self::assertSame('image/jpeg', $result->assets[0]->mediaType);
+        self::assertSame(['image/jpeg'], $this->mediaTypes($result));
         self::assertSame($this->jpeg(), $result->assets[0]->bytes, 'The asset is the PDF stream without its ICC profile and Exif block.');
         self::assertStringContainsString('src="data:image/jpeg;base64,' . base64_encode($this->jpeg()) . '"', $result->html);
-        self::assertSame([], array_values(array_filter(array_map(static fn ($diagnostic): string => $diagnostic->code, $result->diagnostics), static fn (string $code): bool => in_array($code, ['source-interpretation', 'image-placeholder'], true))));
+        self::assertSame([], $this->imageDiagnostics($result));
         self::assertStringContainsString('Before', $result->html);
         self::assertStringContainsString('After', $result->html);
     }
@@ -36,9 +35,9 @@ final class JpegReuseReadingTest extends TestCase
     {
         $decoder = new FailingDecoder(new \LogicException('A reusable JPEG must not be decoded.'));
         $fits = $this->convert($this->tagged(), self::IMAGE, $decoder, new ReadingLimits(maximumAssetsBytes: strlen($this->jpeg())));
-        self::assertSame(['image/jpeg'], array_map(static fn ($asset): string => $asset->mediaType, $fits->assets), 'The source with its metadata is longer than the budget; its copy fits.');
+        self::assertSame(['image/jpeg'], $this->mediaTypes($fits), 'The source with its metadata is longer than the budget; its copy fits.');
         $refused = $this->convert($this->tagged(), self::IMAGE, $decoder, new ReadingLimits(maximumAssetsBytes: strlen($this->jpeg()) - 1));
-        self::assertSame(['image/gif'], array_map(static fn ($asset): string => $asset->mediaType, $refused->assets));
+        self::assertSame(['image/gif'], $this->mediaTypes($refused));
         self::assertContains('An image could not be read and is replaced by a placeholder: The cumulative source assets budget was exceeded.', array_map(static fn ($diagnostic): string => $diagnostic->message, $refused->diagnostics));
         self::assertSame(0, $decoder->calls);
     }
@@ -46,8 +45,38 @@ final class JpegReuseReadingTest extends TestCase
     public function testAnImageThatBrowsersWouldReadDifferentlyIsStillDecoded(): void
     {
         $result = $this->convert($this->tagged(), self::IMAGE . ' /DecodeParms << /ColorTransform 0 >>');
-        self::assertSame(['image/png'], array_map(static fn ($asset): string => $asset->mediaType, $result->assets), 'The PDF transform differs from the JFIF convention: samples are decoded.');
+        self::assertSame(['image/png'], $this->mediaTypes($result), 'The PDF transform differs from the JFIF convention: samples are decoded.');
         self::assertStringNotContainsString('iCCP', $result->assets[0]->bytes, 'The DeviceRGB image carries no profile into its PNG.');
+    }
+
+    public function testDamageInsideTheCompressedDataOfAReusedJpegIsNotDetected(): void
+    {
+        $jpeg = $this->jpeg();
+        $table = strpos($jpeg, "\xff\xc4");
+        self::assertIsInt($table);
+        // The first Huffman table declares more codes than its segment holds; every marker boundary stays valid.
+        $damaged = substr_replace($jpeg, "\xff", $table + 5, 1);
+        $decoded = $this->convert($damaged, self::IMAGE . ' /DecodeParms << /ColorTransform 0 >>');
+        self::assertSame(['image/gif'], $this->mediaTypes($decoded), 'A decoder refuses this data.');
+        self::assertSame(['source-interpretation', 'image-placeholder'], $this->imageDiagnostics($decoded));
+        $decoder = new FailingDecoder(new \LogicException('A reusable JPEG must not be decoded.'));
+        $reused = $this->convert($damaged, self::IMAGE, $decoder);
+        self::assertSame(0, $decoder->calls);
+        self::assertSame(['image/jpeg'], $this->mediaTypes($reused));
+        self::assertSame($damaged, $reused->assets[0]->bytes, 'Documented limit: reuse reads markers only, and the browser receives the damaged data.');
+        self::assertSame([], $this->imageDiagnostics($reused));
+    }
+
+    /** @return list<string> */
+    private function mediaTypes(DerivationResult $result): array
+    {
+        return array_map(static fn ($asset): string => $asset->mediaType, $result->assets);
+    }
+
+    /** @return list<string> */
+    private function imageDiagnostics(DerivationResult $result): array
+    {
+        return array_values(array_filter(array_map(static fn ($diagnostic): string => $diagnostic->code, $result->diagnostics), static fn (string $code): bool => in_array($code, ['source-interpretation', 'image-placeholder'], true)));
     }
 
     private function jpeg(): string

@@ -71,6 +71,10 @@ budget is charged with the length of the copy. Through 0.9.0 such an image was
 decoded and stored as PNG. Filter chains and external sources always use Reader's
 prepared stream path. The original encoded source remains in `GraphicProgram`.
 
+A reused JPEG is not decoded: the conversion reads its markers, not its
+compressed data. Damage inside that data is therefore not detected; the browser
+receives it and shows what it can, without a diagnostic.
+
 ## Images that cannot be converted
 
 No image stops the conversion of its document. An image that is not converted
@@ -111,8 +115,8 @@ damaged for every reader: inspect the diagnostics before publication.
 `DecodedImagePngTest` exercises exact depth promotion, PDF/JPX precedence,
 metadata validation, alpha semantics, bounds and browser JPEG compatibility.
 `JpegReuseReadingTest` follows a JPEG reused without its ICC profile and Exif
-block through a whole conversion: no decoder call, the asset budget and the
-decoded fallback.
+block through a whole conversion: no decoder call, the asset budget, the decoded
+fallback and damage that reuse does not detect.
 `ImageFailureReadingTest` covers images that cannot be read: decoder rejections
 and limits, damaged JPEG structure, samples and dictionaries, each refusing budget,
 repeated paintings and the explicit renderer.

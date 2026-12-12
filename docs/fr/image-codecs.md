@@ -75,6 +75,10 @@ de la copie. Jusqu’à la version 0.9.0, une telle image était décodée et st
 en PNG. Les chaînes de filtres et sources externes passent toujours par Reader.
 L’encodage original reste dans `GraphicProgram`.
 
+Un JPEG conservé n’est pas décodé : la conversion lit ses marqueurs, non ses
+données compressées. Une altération de ces données n’est donc pas détectée ; le
+navigateur la reçoit et affiche ce qu’il peut, sans diagnostic.
+
 ## Images non convertibles
 
 Aucune image n’arrête la conversion de son document. Une image non convertie
@@ -118,7 +122,7 @@ publication.
 métadonnées, alpha, bornes et compatibilité JPEG navigateur.
 `JpegReuseReadingTest` suit un JPEG conservé sans son profil ICC ni son bloc
 Exif à travers toute une conversion : aucun appel au décodeur, budget de
-ressources et repli décodé.
+ressources, repli décodé et altération que la conservation ne détecte pas.
 `ImageFailureReadingTest` couvre les images illisibles : rejets et limites du
 décodeur, structure JPEG, échantillons et dictionnaires endommagés, chaque budget
 qui refuse, peintures répétées et renderer explicite.

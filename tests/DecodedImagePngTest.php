@@ -138,6 +138,28 @@ final class DecodedImagePngTest extends TestCase
         self::assertFalse($reader->matches($this->segment($jpeg, 0xe1, "Exif\0\0metadata"), 13, 7, 3, 1));
     }
 
+    public function testApplicationBytesAfterTheAdobeTransformKeepBrowserPassthrough(): void
+    {
+        $jpeg = (string) file_get_contents(__DIR__ . '/Fixtures/codec-images/rgb.jpg');
+        $reader = new JpegBrowserCompatibility(new ReadingBudget(new ReadingLimits()));
+        $withoutJfif = substr($jpeg, 0, 2) . substr($jpeg, 20);
+        $extension = str_repeat("\x5a", 24);
+        foreach ([0, 1] as $transform) {
+            $adobe = 'Adobe' . pack('nnnC', 100, 0, 0, $transform);
+            foreach ([null, 0, 1] as $parameter) {
+                self::assertTrue($reader->matches($this->segment($withoutJfif, 0xee, $adobe), 13, 7, 3, $parameter));
+                self::assertTrue($reader->matches($this->segment($withoutJfif, 0xee, $adobe . $extension), 13, 7, 3, $parameter), 'The extension changes neither the PDF nor the browser transform.');
+                self::assertTrue($reader->matches($this->segment($withoutJfif, 0xee, $adobe . "\x00"), 13, 7, 3, $parameter), 'One byte after the transform is enough to extend the segment.');
+            }
+        }
+        $zero = 'Adobe' . pack('nnnC', 100, 0, 0, 0);
+        $one = 'Adobe' . pack('nnnC', 100, 0, 0, 1);
+        self::assertFalse($reader->matches($this->segment($jpeg, 0xee, $zero . $extension), 13, 7, 3, 1), 'PDF APP14 and browser JFIF priority still disagree.');
+        self::assertFalse($reader->matches($this->segment($withoutJfif, 0xee, substr($zero, 0, 11)), 13, 7, 3, 1), 'A segment without its transform byte is never passed through.');
+        self::assertFalse($reader->matches($this->segment($this->segment($withoutJfif, 0xee, $one . $extension), 0xee, $zero), 13, 7, 3, 1), 'Conflicting segments are never passed through.');
+        self::assertFalse($reader->matches($this->segment($withoutJfif, 0xee, 'Adobe' . pack('nnnC', 100, 0, 0, 2) . $extension), 13, 7, 3, 1), 'The transform is still read at its defined position.');
+    }
+
     private function segment(string $jpeg, int $marker, string $body): string
     {
         return substr($jpeg, 0, 2) . "\xff" . chr($marker) . pack('n', strlen($body) + 2) . $body . substr($jpeg, 2);

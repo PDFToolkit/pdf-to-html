@@ -28,9 +28,9 @@ final class CodecImageReadingTest extends TestCase
         $document = new \DOMDocument();
         @$document->loadHTML($result->html);
         $images = $document->getElementsByTagName('img');
-        self::assertCount(23, $images);
+        self::assertCount(25, $images);
         foreach ($images as $image) {
-            if (in_array($image->getAttribute('alt'), ['jpeg-native', 'jpeg-adobe-zero'], true)) {
+            if (in_array($image->getAttribute('alt'), ['jpeg-native', 'jpeg-adobe-zero', 'jpeg-adobe-extended'], true)) {
                 self::assertStringStartsWith('data:image/jpeg;base64,', $image->getAttribute('src'));
             } else {
                 self::assertStringStartsWith('data:image/gif;base64,', $image->getAttribute('src'));
@@ -38,7 +38,27 @@ final class CodecImageReadingTest extends TestCase
             self::assertGreaterThan(0, (int) $image->getAttribute('width'));
             self::assertGreaterThan(0, (int) $image->getAttribute('height'));
         }
-        self::assertCount(21, array_filter($result->diagnostics, static fn ($diagnostic): bool => $diagnostic->code === 'image-placeholder'));
-        self::assertCount(21, array_filter($result->diagnostics, static fn ($diagnostic): bool => $diagnostic->code === 'source-interpretation' && str_contains($diagnostic->message, 'deliberately provides no image codec')));
+        self::assertCount(22, array_filter($result->diagnostics, static fn ($diagnostic): bool => $diagnostic->code === 'image-placeholder'));
+        self::assertCount(22, array_filter($result->diagnostics, static fn ($diagnostic): bool => $diagnostic->code === 'source-interpretation' && str_contains($diagnostic->message, 'deliberately provides no image codec')));
+    }
+
+    public function testAutomaticSelectionConvertsEveryRepresentableCase(): void
+    {
+        $manifest = json_decode((string) file_get_contents(__DIR__ . '/Fixtures/codec-images.json'), true, flags: JSON_THROW_ON_ERROR);
+        $pdf = (string) file_get_contents(__DIR__ . '/Fixtures/codec-images.pdf');
+        self::assertSame($manifest['sha256'], hash('sha256', $pdf));
+        $result = (new PdfToHtml())->convert(new FileBytes($pdf), 'codec-images.pdf');
+        $document = new \DOMDocument();
+        @$document->loadHTML($result->html);
+        $images = $document->getElementsByTagName('img');
+        self::assertCount(25, $manifest['cases']);
+        self::assertCount(25, $images);
+        foreach ($manifest['cases'] as $index => $case) {
+            $image = $images->item($index);
+            self::assertInstanceOf(\DOMElement::class, $image);
+            self::assertSame($case['name'], $image->getAttribute('alt'));
+            self::assertStringStartsWith('data:' . ($case['fallback'] === null ? $case['mediaType'] : 'image/gif') . ';base64,', $image->getAttribute('src'), $case['name']);
+        }
+        self::assertCount(4, array_filter($result->diagnostics, static fn ($diagnostic): bool => $diagnostic->code === 'image-placeholder'));
     }
 }

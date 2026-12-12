@@ -77,7 +77,8 @@ final readonly class JpegBrowserCompatibility
             } elseif ($marker >= 0xc0 && $marker <= 0xcf && $marker !== 0xc4) {
                 return false;
             } elseif ($marker === 0xee && $bodyLength >= 5 && substr($bytes, $start, 5) === 'Adobe') {
-                if ($bodyLength !== 12 || ord($bytes[$start + 11]) > 1 || ($adobe !== null && $adobe !== ord($bytes[$start + 11]))) {
+                // Encoders append application bytes after the transform; browsers and PDF decoders read it at its defined position.
+                if ($bodyLength < 12 || ord($bytes[$start + 11]) > 1 || ($adobe !== null && $adobe !== ord($bytes[$start + 11]))) {
                     return false;
                 }
                 $adobe = ord($bytes[$start + 11]);

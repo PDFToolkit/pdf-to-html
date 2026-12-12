@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "license": "MIT",
-  "sha256": "0ebc93fa509c8f1e08a1e1d354fe937d7b9c31885912bc447459c30cd9473828",
+  "sha256": "2f241e4a2ad11de285162161f3c1608946d318203a8385b785817408c5846890",
   "generator": "tools/build_codec_images_fixture.py",
   "cases": [
     {
@@ -348,6 +348,36 @@
       "source": "rgb.jpg",
       "sourceSha256": "83be2310010e0456ba61175ad2b92962cdad8e3bc554fe032dbf415a37378d10",
       "mediaType": "image/jpeg"
+    },
+    {
+      "name": "jpeg-adobe-extended",
+      "page": 24,
+      "width": 13,
+      "height": 7,
+      "components": 3,
+      "bits": 8,
+      "alpha": false,
+      "samples": null,
+      "fallback": null,
+      "iccSha256": null,
+      "source": "rgb.jpg",
+      "sourceSha256": "cc3c5990178b693abc48a2c773b66df00949e4f4630e64b9260efd103bba19fe",
+      "mediaType": "image/jpeg"
+    },
+    {
+      "name": "jpeg-adobe-extended-priority",
+      "page": 25,
+      "width": 13,
+      "height": 7,
+      "components": 3,
+      "bits": 8,
+      "alpha": false,
+      "samples": null,
+      "fallback": null,
+      "iccSha256": null,
+      "source": "rgb.jpg",
+      "sourceSha256": "763a0af4306e7fc985584849a1ba493c7c4b320142277b8ac2ac5ff7a91c17b5",
+      "mediaType": "image/png"
     }
   ]
 }

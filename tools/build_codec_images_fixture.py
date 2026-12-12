@@ -61,6 +61,8 @@ def fixture():
         ('jpeg-adobe-priority', 'rgb.jpg', {'DecodeParms': D({N('/ColorTransform'): I(1)})}, None),
         ('jpeg-identifiers-priority', 'rgb.jpg', {}, None),
         ('jpeg-adobe-zero', 'rgb.jpg', {'DecodeParms': D({N('/ColorTransform'): I(1)})}, None),
+        ('jpeg-adobe-extended', 'rgb.jpg', {'DecodeParms': D({N('/ColorTransform'): I(1)})}, None),
+        ('jpeg-adobe-extended-priority', 'rgb.jpg', {'DecodeParms': D({N('/ColorTransform'): I(1)})}, None),
     ]
     elements, parents, cases = [], [], []
     for index, (name, filename, options, fallback) in enumerate(variants):
@@ -71,7 +73,7 @@ def fixture():
         if jpeg:
             width, height, bits, colors = 13, 7, 8, 3
             samples = None
-            if name in ['jpeg-identifiers-priority', 'jpeg-adobe-zero']:
+            if name in ['jpeg-identifiers-priority', 'jpeg-adobe-zero', 'jpeg-adobe-extended']:
                 assert encoded[2:4] == b'\xff\xe0'
                 encoded = encoded[:2] + encoded[4 + int.from_bytes(encoded[4:6], 'big'):]
             if name == 'jpeg-identifiers-priority':
@@ -86,8 +88,11 @@ def fixture():
                         break
                     at += length + 2
                 encoded = bytes(encoded)
-            if name in ['jpeg-adobe-priority', 'jpeg-adobe-zero']:
+            if name in ['jpeg-adobe-priority', 'jpeg-adobe-zero', 'jpeg-adobe-extended', 'jpeg-adobe-extended-priority']:
                 adobe = b'Adobe' + struct.pack('>HHHB', 100, 0, 0, 0)
+                if 'extended' in name:
+                    # Image editors append application bytes after the transform, here twenty-four of them.
+                    adobe += bytes((position * 37 + 11) % 256 for position in range(24))
                 encoded = encoded[:2] + b'\xff\xee' + struct.pack('>H', len(adobe) + 2) + adobe + encoded[2:]
         else:
             golden = json.loads((SOURCES / (filename + '.json')).read_text())
@@ -119,7 +124,7 @@ def fixture():
         page[N('/Contents')] = writer._add_object(stream)
         element = writer._add_object(D({N('/Type'): N('/StructElem'), N('/S'): N('/Figure'), N('/P'): document_ref, N('/Pg'): page.indirect_reference, N('/K'): I(0), N('/Alt'): T(name)}))
         elements.append(element);parents.extend([I(index), A([element])])
-        cases.append({'name': name, 'page': index + 1, 'width': width, 'height': height, 'components': colors, 'bits': bits, 'alpha': alpha, 'samples': samples, 'fallback': fallback, 'iccSha256': icc, 'source': filename, 'sourceSha256': hashlib.sha256(encoded).hexdigest(), 'mediaType': 'image/jpeg' if name in ['jpeg-native', 'jpeg-adobe-zero'] else 'image/png'})
+        cases.append({'name': name, 'page': index + 1, 'width': width, 'height': height, 'components': colors, 'bits': bits, 'alpha': alpha, 'samples': samples, 'fallback': fallback, 'iccSha256': icc, 'source': filename, 'sourceSha256': hashlib.sha256(encoded).hexdigest(), 'mediaType': 'image/jpeg' if name in ['jpeg-native', 'jpeg-adobe-zero', 'jpeg-adobe-extended'] else 'image/png'})
     document[N('/K')] = A(elements)
     tree[N('/ParentTree')] = writer._add_object(D({N('/Nums'): A(parents)}))
     tree[N('/ParentTreeNextKey')] = I(len(cases))

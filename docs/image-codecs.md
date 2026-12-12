@@ -55,10 +55,14 @@ JPEG is preserved only when its frame dimensions, components, eight-bit precisio
 and browser colour interpretation agree with the PDF. `ColorTransform=0` can
 therefore require decoded PNG even for an ordinary three-component JPEG. APP14
 is authoritative in PDF; browser JFIF precedence and ASCII RGB component IDs can
-still make passthrough unsafe. Embedded ICC and EXIF metadata also prevent direct
-reuse, because a browser could apply them independently of the PDF colour space
-or placement matrix. Filter chains and external sources always use Reader's
-prepared stream path. The original encoded source remains in `GraphicProgram`.
+still make passthrough unsafe. An APP14 segment may carry application bytes after
+its twelve defined bytes, as image editors write them for progressive files: the
+transform is read at its defined position, as browsers and PDF decoders read it.
+A segment too short to hold it is never passed through. Embedded ICC and EXIF
+metadata also prevent direct reuse, because a browser could apply them
+independently of the PDF colour space or placement matrix. Filter chains and
+external sources always use Reader's prepared stream path. The original encoded
+source remains in `GraphicProgram`.
 
 Unsupported representations produce an explicit source diagnostic and a
 size-preserving placeholder, or are handled by the application's
@@ -70,7 +74,7 @@ planes or a claim of complete browser colour equivalence.
 
 `DecodedImagePngTest` exercises exact depth promotion, PDF/JPX precedence,
 metadata validation, alpha semantics, bounds and browser JPEG compatibility.
-`tools/build_codec_images_fixture.py` packages 23 real image cases with pypdf.
+`tools/build_codec_images_fixture.py` packages 25 real image cases with pypdf.
 The retained JP2/J2K source and sample goldens originate in independently run
 OpenJPEG 2.5.4; two additional associated-opacity sources are generated with
 Pillow/OpenJPEG by `tools/build_codec_image_sources.py`. `tools/validate_codec_images.py`
@@ -78,6 +82,8 @@ checks qpdf syntax, pypdf source hashes, HTML5 parsing, exact PNG samples, compl
 ICC bytes and Pillow decoding. JPEG IDCT comparison allows one sample level,
 independently of exact JPX/PNG comparisons. Four cases explicitly need rendering:
 non-integral alpha division, signed samples, 12-bit samples and distinct grids.
+Two JPEG cases carry an APP14 segment extended by twenty-four application bytes:
+one is passed through, the other is decoded.
 
 ```sh
 python tools/build_codec_image_sources.py --check

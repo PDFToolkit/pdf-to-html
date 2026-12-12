@@ -57,10 +57,15 @@ Le JPEG est conservé seulement si ses dimensions, composantes, précision huit 
 et interprétation navigateur correspondent au PDF. `ColorTransform=0` peut donc
 imposer un PNG décodé même pour un JPEG ordinaire à trois composantes. APP14 prime
 en PDF, mais la priorité JFIF du navigateur et les identifiants ASCII RGB peuvent
-rendre la conservation directe incorrecte. Un ICC embarqué ou des métadonnées EXIF
-interdisent aussi cette voie : le navigateur pourrait les appliquer indépendamment
-de la couleur ou de la matrice PDF. Les chaînes de filtres et sources externes
-passent toujours par Reader. L’encodage original reste dans `GraphicProgram`.
+rendre la conservation directe incorrecte. Un segment APP14 peut porter des octets
+d’application après ses douze octets définis, tels que des éditeurs d’images les
+écrivent pour les fichiers progressifs : la transformation est lue à sa position
+définie, comme le font les navigateurs et les décodeurs PDF. Un segment trop court
+pour la contenir n’est jamais conservé directement. Un ICC embarqué ou des
+métadonnées EXIF interdisent aussi cette voie : le navigateur pourrait les
+appliquer indépendamment de la couleur ou de la matrice PDF. Les chaînes de
+filtres et sources externes passent toujours par Reader. L’encodage original
+reste dans `GraphicProgram`.
 
 Une représentation non prise en charge fournit un diagnostic source explicite et
 un substitut dimensionné, ou passe au [`ContentRenderer`](graphics.md) de
@@ -72,7 +77,7 @@ d’équivalence complète des couleurs entre navigateurs.
 
 `DecodedImagePngTest` couvre promotion exacte de précision, priorité PDF/JPX,
 métadonnées, alpha, bornes et compatibilité JPEG navigateur.
-`tools/build_codec_images_fixture.py` assemble 23 vrais cas d’image avec pypdf.
+`tools/build_codec_images_fixture.py` assemble 25 vrais cas d’image avec pypdf.
 Les sources JP2/J2K et échantillons attendus proviennent d’OpenJPEG 2.5.4 exécuté
 indépendamment ; deux cas d’opacité prémultipliée supplémentaires sont produits
 par Pillow/OpenJPEG avec `tools/build_codec_image_sources.py`.
@@ -80,7 +85,9 @@ par Pillow/OpenJPEG avec `tools/build_codec_image_sources.py`.
 échantillons PNG exacts, profil ICC complet et décodage Pillow. La comparaison
 IDCT JPEG tolère un niveau d’échantillon, séparément des comparaisons exactes
 JPX/PNG. Quatre cas exigent explicitement un rendu : division alpha non entière,
-échantillons signés, précision 12 bits et grilles distinctes.
+échantillons signés, précision 12 bits et grilles distinctes. Deux cas JPEG portent
+un segment APP14 allongé de vingt-quatre octets d’application : l’un est conservé
+directement, l’autre est décodé.
 
 ```sh
 python tools/build_codec_image_sources.py --check

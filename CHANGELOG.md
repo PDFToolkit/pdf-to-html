@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-12
+
+- Keep an image that cannot be read local to that image. Damaged image data or dictionaries, Reader or codec limits and a cumulative adaptation budget that the image would exceed now produce the size-preserving placeholder, the new `unsupported-image-data` graphic kind and a `source-interpretation` diagnostic stating the reason; the rest of the document is converted. Through 0.8.4 these cases stopped the conversion with an exception: applications that relied on it must inspect the diagnostics. Failures outside an image still stop the conversion.
+- Refuse a codec image before decoding when its samples cannot fit in the remaining instruction budget. Decode an image XObject once per conversion, on every page, even when its decoding is rejected.
+- Reuse JPEG data whose Adobe APP14 segment carries application bytes after the transform, as image editors write them for progressive files. The transform is read at its defined position; shorter segments, conflicting segments and JFIF precedence conflicts are still never passed through.
+- Require Reader `^0.8.2`, which reads these segments, and validate against `pdftoolkit/pdf-codecs` 0.1.2, the first version whose PHP decoder reads them. Add independently generated extended-segment and damaged JPEG cases checked with qpdf, pypdf, Pillow, Chromium and Firefox, and document the image contract in English and French.
+
 ## 0.8.4 - 2026-11-09
 
 - Update the locked development dependency `symfony/filesystem` to 7.4.23, addressing [GHSA-6prc-h956-hxjq](https://github.com/symfony/symfony/security/advisories/GHSA-6prc-h956-hxjq) in the code-style toolchain.

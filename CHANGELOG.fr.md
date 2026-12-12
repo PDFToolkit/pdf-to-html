@@ -4,6 +4,13 @@
 
 ## Non publié
 
+## 0.9.0 - 2026-12-12
+
+- Limiter à l’image l’effet d’une image illisible. Des données ou un dictionnaire d’image endommagés, une limite du Reader ou d’un codec et un budget cumulatif d’adaptation que l’image dépasserait produisent désormais le substitut dimensionné, le nouveau type d’élément graphique `unsupported-image-data` et un diagnostic `source-interpretation` qui en donne la raison ; le reste du document est converti. Jusqu’à la version 0.8.4, ces cas arrêtaient la conversion par une exception : les applications qui s’appuyaient sur elle doivent examiner les diagnostics. Les échecs extérieurs à une image arrêtent toujours la conversion.
+- Refuser une image à codec avant son décodage lorsque ses échantillons ne tiennent pas dans le reste du budget d’instructions. Décoder une image XObject une seule fois par conversion, sur toutes les pages, même lorsque son décodage est rejeté.
+- Conserver directement les données JPEG dont le segment Adobe APP14 porte des octets d’application après la transformation, tels que des éditeurs d’images les écrivent pour les fichiers progressifs. La transformation est lue à sa position définie ; les segments plus courts, les segments contradictoires et les conflits de priorité JFIF interdisent toujours la conservation directe.
+- Exiger le Reader `^0.8.2`, qui lit ces segments, et valider avec `pdftoolkit/pdf-codecs` 0.1.2, première version dont le décodeur PHP les lit. Ajouter des cas JPEG à segment allongé et endommagé, produits indépendamment et contrôlés avec qpdf, pypdf, Pillow, Chromium et Firefox, et documenter le contrat des images en français et en anglais.
+
 ## 0.8.4 - 2026-11-09
 
 - Mettre à jour la dépendance de développement verrouillée `symfony/filesystem` vers 7.4.23 pour corriger [GHSA-6prc-h956-hxjq](https://github.com/symfony/symfony/security/advisories/GHSA-6prc-h956-hxjq) dans l’outillage de style du code.

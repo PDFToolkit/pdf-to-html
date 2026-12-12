@@ -8,7 +8,7 @@ selon **Deriving HTML from PDF 1.2** (PDF Association, septembre 2026).
 Ce dépôt a été créé spécialement pour implémenter les règles de
 [Deriving_HTML_from_PDF_1-2.pdf](https://pdfa.org/download-area/specifications/Deriving_HTML_from_PDF_1-2.pdf).
 [Copie conservée dans ce dépôt](resources/reference-documents/Deriving_HTML_from_PDF_1-2.pdf).
-La version 0.8.3 implémente les mécanismes de dérivation de la référence avec des
+La version 0.9.0 implémente les mécanismes de dérivation de la référence avec des
 profils de sécurité explicites, l’authentification native par mot de passe/clé publique/MAC et un
 rendu fourni par l’application. Le [guide de couverture](docs/fr/coverage.md) et le
 [registre des clauses](docs/fr/requirements.md) décrivent les comportements
@@ -22,7 +22,7 @@ de convertir tout PDF.
 ## Installer
 
 ```sh
-composer require "pdftoolkit/pdf-to-html:^0.8"
+composer require "pdftoolkit/pdf-to-html:^0.9"
 ```
 
 Le core est installé sous son nom Composer canonique `pdftoolkit/pdf:^0.12.2`.
@@ -34,7 +34,7 @@ PHP 8.3+ en 64 bits avec DOM et mbstring est nécessaire. La CI vérifie PHP 8.3
 8.4 et 8.5. Composer installe le core et le lecteur PDF comme dépendances ;
 installer seulement le core n'installe pas ce module.
 
-La version 0.8.3 exige le Reader `^0.8.1` et le core stable `pdftoolkit/pdf:^0.12.2`.
+La version 0.9.0 exige le Reader `^0.8.2` et le core stable `pdftoolkit/pdf:^0.12.2`.
 Depuis sa version 0.6, le Reader prend en charge l’authentification par clé publique sur sélection explicite et normalise les permissions historiques s3.
 Le lecteur vérifie
 les MAC sources ISO/TS 32004 signalés avant l’interprétation du contenu.
@@ -43,10 +43,12 @@ les entrées non protégées.
 
 Le décodage des images utilise d’abord le moteur natif compatible du Reader,
 puis la bibliothèque PHP optionnelle si elle est installée :
-`composer require pdftoolkit/pdf-codecs:^0.1`. Aucun package n’est installé
+`composer require pdftoolkit/pdf-codecs:^0.1.2`. Aucun package n’est installé
 automatiquement. Les [images décodées](docs/fr/image-codecs.md) conservent la
 précision, les profils couleur et l’opacité prise en charge dans le PNG ; les
 autres représentations gardent un diagnostic explicite et leur source originale.
+Depuis la version 0.9.0, une image endommagée ou dépassant une limite garde un
+substitut dimensionné et un diagnostic au lieu d’arrêter la conversion.
 
 ## Lire, dériver, puis écrire
 

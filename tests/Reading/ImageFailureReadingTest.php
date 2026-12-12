@@ -17,6 +17,7 @@ use PDF\Reading\DocumentReader;
 use PDF\Reading\ImageCodecs\CodecLimit;
 use PDF\Reading\ImageCodecs\CodecRequest;
 use PDF\Reading\ImageCodecs\CodecUnavailable;
+use PDF\Reading\ImageCodecs\ColorInformation;
 use PDF\Reading\ImageCodecs\ComponentPlane;
 use PDF\Reading\ImageCodecs\DecodedImage;
 use PDF\Reading\ImageCodecs\Decoder;
@@ -139,7 +140,7 @@ final class ImageFailureReadingTest extends TestCase
         self::assertSame(1, $this->placeholders($result));
     }
 
-    public function testDecodedSamplesBeyondTheRemainingBudgetLeaveItUntouched(): void
+    public function testADeviceRgbImageIsRefusedBeforeDecodingWhenItsThreeSamplesPerPixelCannotFit(): void
     {
         $plane = new ComponentPlane(100, 100, 8, false, str_repeat("\x80", 10000));
         $decoder = new class ($plane) implements Decoder {
@@ -153,7 +154,36 @@ final class ImageFailureReadingTest extends TestCase
                 return new DecodedImage(100, 100, [$this->plane, $this->plane, $this->plane]);
             }
         };
-        $image = (new PdfFixture())->stream('decoded by the test', '/Type /XObject /Subtype /Image /Width 100 /Height 100 /BitsPerComponent 8 /ColorSpace /DeviceRGB /Filter /JPXDecode');
+        $fixture = new PdfFixture();
+        $rgb = $fixture->stream('not decoded', '/Type /XObject /Subtype /Image /Width 100 /Height 100 /BitsPerComponent 8 /ColorSpace /DeviceRGB /Filter /JPXDecode');
+        // Ten thousand pixels fit in the budget; their thirty thousand samples do not.
+        $result = $this->convert($rgb, decoder: $decoder, limits: new ReadingLimits(maximumInstructions: 29999));
+        self::assertSame(0, $decoder->calls, 'The colour space declares three samples per pixel: nothing is decoded.');
+        self::assertSame('BeforeAfter', $this->paragraphs($result->html));
+        self::assertSame([self::PREFIX . 'Decoded image samples exceed the cumulative source instructions budget.'], $this->sourceDiagnostics($result));
+        self::assertSame(1, $this->placeholders($result));
+        $converted = $this->convert($rgb, decoder: $decoder, limits: new ReadingLimits(maximumInstructions: 40000));
+        self::assertSame(1, $decoder->calls);
+        self::assertSame([], $this->sourceDiagnostics($converted));
+        self::assertSame([['data:image/png;base64', '27', '40']], $this->images($converted->html));
+    }
+
+    public function testDecodedSamplesBeyondTheRemainingBudgetLeaveItUntouched(): void
+    {
+        $plane = new ComponentPlane(100, 100, 8, false, str_repeat("\x80", 10000));
+        $decoder = new class ($plane) implements Decoder {
+            public int $calls = 0;
+            public function __construct(private readonly ComponentPlane $plane)
+            {
+            }
+            public function decode(CodecRequest $request): DecodedImage
+            {
+                ++$this->calls;
+                return new DecodedImage(100, 100, [$this->plane, $this->plane, $this->plane], new ColorInformation('RGB', 16));
+            }
+        };
+        // Without a PDF colour space, only the decoded JPX data tells how many channels each pixel holds.
+        $image = (new PdfFixture())->stream('decoded by the test', '/Type /XObject /Subtype /Image /Width 100 /Height 100 /BitsPerComponent 8 /Filter /JPXDecode');
         // One plane fits and three do not: the exact check after decoding refuses the image, and the text that follows still fits.
         $result = $this->convert($image, decoder: $decoder, limits: new ReadingLimits(maximumInstructions: 20000));
         self::assertSame(1, $decoder->calls);

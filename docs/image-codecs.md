@@ -83,8 +83,9 @@ Failures outside an image still do, in content streams, structure or
 authentication for example.
 
 Budgets remain cumulative and charge the work that was done. A codec image is
-refused before it is decoded when its samples, each charged at least once, cannot
-fit in what remains of the instruction budget. The exact check after decoding
+refused before it is decoded when its samples cannot fit in what remains of the
+instruction budget. This first count takes one sample per pixel, three when the
+image dictionary names `DeviceRGB`. The exact check after decoding
 counts every channel and runs before the samples are charged; an asset that does
 not fit is refused before it is charged. The content that follows a refused image
 is therefore still converted. Earlier work stays charged, such as the markers

@@ -73,8 +73,8 @@ final class PortableImageReader
                 }
             }
             if ($codec) {
-                // Every converted sample is charged at least once: an image that cannot fit is refused before it is decoded.
-                if ($width > intdiv($this->values->budget->remaining('instructions'), $height)) {
+                // Every converted sample is charged at least once, three per DeviceRGB pixel: an image that cannot fit is refused before it is decoded.
+                if ($width > intdiv(intdiv($this->values->budget->remaining('instructions'), $color === 'DeviceRGB' ? 3 : 1), $height)) {
                     throw new ReadingException('Decoded image samples exceed the cumulative source instructions budget.');
                 }
                 $image = $this->imageData($stream);

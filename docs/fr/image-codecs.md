@@ -86,8 +86,9 @@ exception. Les échecs extérieurs à une image l’arrêtent toujours, par exem
 dans les flux de contenu, la structure ou l’authentification.
 
 Les budgets restent cumulatifs et comptent le travail accompli. Une image à codec
-est refusée avant son décodage lorsque ses échantillons, chacun compté au moins
-une fois, ne tiennent pas dans le reste du budget d’instructions. Le contrôle
+est refusée avant son décodage lorsque ses échantillons ne tiennent pas dans le
+reste du budget d’instructions. Ce premier compte retient un échantillon par
+pixel, trois lorsque le dictionnaire d’image nomme `DeviceRGB`. Le contrôle
 exact après décodage compte chaque canal et précède l’imputation des
 échantillons ; une ressource trop grande est refusée avant d’être imputée. Le
 contenu qui suit une image refusée est donc toujours converti. Le travail

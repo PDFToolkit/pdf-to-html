@@ -22,7 +22,7 @@
         "php": "^8.3",
         "ext-dom": "*",
         "ext-mbstring": "*",
-        "pdftoolkit/pdf-reader": "^0.8.1",
+        "pdftoolkit/pdf-reader": "^0.8.2",
         "pdftoolkit/pdf": "^0.12.2",
         "php-64bit": "*"
     },
@@ -30,7 +30,7 @@
         "phpunit/phpunit": "^12.0",
         "phpstan/phpstan": "^2.1",
         "friendsofphp/php-cs-fixer": "^3.0",
-        "pdftoolkit/pdf-codecs": "^0.1"
+        "pdftoolkit/pdf-codecs": "^0.1.2"
     },
     "autoload": {
         "psr-4": {

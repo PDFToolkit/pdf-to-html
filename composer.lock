@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "28dc9b86cddcdbbe2fa36dfc49b8dea6",
+    "content-hash": "b1f9d55e1da52f43461dd0285487c231",
     "packages": [
         {
             "name": "pdftoolkit/pdf",
@@ -88,16 +88,16 @@
         },
         {
             "name": "pdftoolkit/pdf-reader",
-            "version": "v0.8.1",
+            "version": "v0.8.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PDFToolkit/pdf-reader.git",
-                "reference": "41bfcae6bc4bea76fe6a94486a0bb59c82d61e79"
+                "reference": "b912f6c0f2ac96b7f78ef16608f1c108571d0889"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PDFToolkit/pdf-reader/zipball/41bfcae6bc4bea76fe6a94486a0bb59c82d61e79",
-                "reference": "41bfcae6bc4bea76fe6a94486a0bb59c82d61e79",
+                "url": "https://api.github.com/repos/PDFToolkit/pdf-reader/zipball/b912f6c0f2ac96b7f78ef16608f1c108571d0889",
+                "reference": "b912f6c0f2ac96b7f78ef16608f1c108571d0889",
                 "shasum": ""
             },
             "require": {
@@ -108,7 +108,7 @@
             },
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "^3.0",
-                "pdftoolkit/pdf-codecs": "^0.1",
+                "pdftoolkit/pdf-codecs": "^0.1.2",
                 "phpstan/phpstan": "^2.1",
                 "phpunit/phpunit": "^12.0"
             },
@@ -153,7 +153,7 @@
                 "issues": "https://github.com/PDFToolkit/pdf-reader/issues",
                 "source": "https://github.com/PDFToolkit/pdf-reader"
             },
-            "time": "2026-11-02T20:16:22+00:00"
+            "time": "2026-12-12T00:45:02+00:00"
         }
     ],
     "packages-dev": [
@@ -841,16 +841,16 @@
         },
         {
             "name": "pdftoolkit/pdf-codecs",
-            "version": "v0.1.0",
+            "version": "v0.1.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PDFToolkit/pdf-codecs.git",
-                "reference": "1f82ae19d6dd874c574a5601d37f3ac63e0d4170"
+                "reference": "d2b504707310469ea5f645543b7f74f2490e3bb3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PDFToolkit/pdf-codecs/zipball/1f82ae19d6dd874c574a5601d37f3ac63e0d4170",
-                "reference": "1f82ae19d6dd874c574a5601d37f3ac63e0d4170",
+                "url": "https://api.github.com/repos/PDFToolkit/pdf-codecs/zipball/d2b504707310469ea5f645543b7f74f2490e3bb3",
+                "reference": "d2b504707310469ea5f645543b7f74f2490e3bb3",
                 "shasum": ""
             },
             "require": {
@@ -890,7 +890,7 @@
                 "issues": "https://github.com/PDFToolkit/pdf-codecs/issues",
                 "source": "https://github.com/PDFToolkit/pdf-codecs"
             },
-            "time": "2026-10-28T20:15:16+00:00"
+            "time": "2026-12-12T00:22:03+00:00"
         },
         {
             "name": "phar-io/manifest",
